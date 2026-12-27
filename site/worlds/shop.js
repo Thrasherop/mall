@@ -9,7 +9,7 @@
 
   // One question: which name did you play with?
   const form = (say, then, warn) => { const i = h('input', { class: 'rk-find', name: 'player', value: name.get(), maxlength: '16', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Your Minecraft player name', autofocus: true });
-    return h('form', { onsubmit: (e) => { e.preventDefault(); const v = i.value.trim(); if (!/^[A-Za-z0-9_]{3,16}$/.test(v)) { note.textContent = 'A player name has 3 to 16 letters, digits or underscores.'; i.focus(); return; } name.set(v); then(); } }, warn && p(warn, 'rk-warn'), p(say), i, note, h('div', { class: 'rk-row' }, h('button', { type: 'submit', class: 'rk-main' }, 'OK'))); };
+    return h('form', { onsubmit: (e) => { e.preventDefault(); const v = i.value.trim(); if (!/^[A-Za-z0-9_]{3,16}$/.test(v)) { note.textContent = 'A player name has 3 to 16 letters, digits or underscores.'; i.focus(); return; } note.textContent = ''; name.set(v); then(); } }, warn && p(warn, 'rk-warn'), p(say), i, note, h('div', { class: 'rk-row' }, h('button', { type: 'submit', class: 'rk-main' }, 'OK'))); };
   const note = h('p', { class: 'rk-bad', role: 'status' });
 
   const HOW = (v) => ['Unzip it. You get one folder with the world’s name.', 'In Minecraft Java Edition: Singleplayer, pick any world, Edit, Open World Folder, and go up one folder, to “saves”.', 'Put the unzipped folder there. The world is in your list the next time you open it.', `Use ${v ? `Minecraft ${v}` : 'the version it was played with'} or newer. Your items come with you if you play with the same account.`];
