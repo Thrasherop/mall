@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Mall: all shops</title>
+<meta name="description" content="A small mall where every shop is a different website.">
+<link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+<header><h1 id="title">The Mall</h1><nav><a href="../room/" id="room" hidden>Walk around in 3D</a></nav></header>
+<main><div class="row" id="shops"></div><noscript><p>This menu needs JavaScript.</p></noscript></main>
+<script type="module">
+import { h } from '../shared/dom.js';
+const m = await (await fetch('../mall.json')).json();
+document.getElementById('title').textContent = m.title;
+const lock = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 16 16'); s.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS(s.namespaceURI, 'path'); p.setAttribute('d', 'M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7h1zm2 0h4V5a2 2 0 0 0-4 0v2z'); p.setAttribute('fill', 'currentColor'); s.append(p); return s; };
+const front = (s) => h(s.soon ? 'div' : 'a', { class: `shop ${s.look}${s.soon ? ' soon' : ''}`, href: s.soon ? null : s.url, id: `s-${s.id}`, style: `--a:${s.colors[0]};--b:${s.colors[1]}` },
+  h('div', { class: 'sign' }, s.sign),
+  h('div', { class: 'body' }, h('h2', {}, s.name), h('p', {}, s.tagline),
+    h('div', { class: 'foot' }, s.signin && h('span', { class: 'lock' }, lock(), 'Needs a sign-in'), h('span', {}, s.soon ? 'Opening soon' : s.host))));
+document.getElementById('shops').append(...m.shops.map(front));
+if (m.room) { const a = document.getElementById('room'); a.hidden = false; a.onclick = () => localStorage.setItem('mall:view', 'room'); }
+const at = new URLSearchParams(location.hash.slice(1)).get('at'); if (at) document.getElementById(`s-${at}`)?.scrollIntoView({ block: 'center' });
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "about": "One entry per shop, in walking order. The 3D hall and the plain menu are both made from this. See docs/ADD-A-SHOP.md.",
+  "title": "The Mall",
+  "shops": [
+    { "id": "arcade", "name": "The Arcade", "sign": "ARCADE", "tagline": "Browser games, and the same game made by different AI models.",
+      "look": "neon", "colors": ["#2a1259", "#ff4fd8"], "url": "https://arcade.thrasherop.dev/", "signin": false },
+    { "id": "orrery", "name": "Orrery", "sign": "ORRERY", "tagline": "A working model of the solar system. Add planets and watch gravity respond.",
+      "look": "space", "colors": ["#0f1f44", "#ffb13d"], "url": "https://orrery.thrasherop.dev/", "signin": false },
+    { "id": "library", "name": "The Library", "sign": "Library", "tagline": "Documents and videos on shelves. For people with an account.",
+      "look": "books", "colors": ["#4a2616", "#e8c27a"], "url": "https://thrasherop.dev/index.php/apps/library/", "signin": true, "soon": true }
+  ],
+  "emptyUnits": 3
+}

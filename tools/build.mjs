@@ -1,0 +1,56 @@
+#!/usr/bin/env node
+// Puts the finished site into dist/. Needs only Node 20+.
+//   node tools/build.mjs [--fast] [--no-local]
+// shops.local.json (not committed) can override a shop's fields by id, for trying things on this computer.
+import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { createHash } from 'node:crypto';
+const ROOT = path.resolve(import.meta.dirname, '..'), R = (...p) => path.join(ROOT, ...p), D = (...p) => path.join(ROOT, 'dist', ...p);
+const FAST = process.argv.includes('--fast'), LOCAL = !process.argv.includes('--no-local');
+const json = (f) => JSON.parse(fs.readFileSync(f, 'utf8')), sha = (b) => createHash('sha256').update(b).digest('hex');
+const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+const LOOKS = ['neon', 'space', 'books', 'plain'], problems = [];
+
+const data = json(R('shops.json')), local = LOCAL && fs.existsSync(R('shops.local.json')) ? json(R('shops.local.json')) : {};
+const seen = new Set();
+const shops = data.shops.map((s) => ({ ...s, ...local[s.id] })).map((s) => {
+  const bad = (m) => problems.push(`${s.id ?? '(no id)'}: ${m}`);
+  if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(s.id ?? '')) bad('"id" must be lowercase letters, digits and dashes');
+  if (seen.has(s.id)) bad('this id is used twice'); seen.add(s.id);
+  for (const k of ['name', 'sign', 'tagline']) if (typeof s[k] !== 'string' || !s[k]) bad(`"${k}" is missing`);
+  if ((s.sign ?? '').length > 16) bad('"sign" is too long to read from across the hall (16 letters at most)');
+  if (!LOOKS.includes(s.look)) bad(`"look" must be one of ${LOOKS.join(', ')}`);
+  if (!Array.isArray(s.colors) || s.colors.length !== 2 || !s.colors.every((c) => /^#[0-9a-f]{6}$/i.test(c))) bad('"colors" must be two colours like "#2a1259"');
+  if (typeof s.signin !== 'boolean') bad('"signin" must be true or false');
+  // Only https, so a typo can't turn a door into a script or an unprotected page. Local overrides may use this computer.
+  let u = null; try { u = new URL(s.url); } catch { bad('"url" is not a full address'); }
+  if (u && u.protocol !== 'https:' && !(local[s.id]?.url && /^(localhost|127\.0\.0\.1)$/.test(u.hostname))) bad('"url" must start with https://');
+  if (u && (u.username || u.password)) bad('"url" must not contain a user name or password');
+  return { id: s.id, name: s.name, sign: s.sign, tagline: s.tagline, look: s.look, colors: s.colors, url: u?.href ?? '', host: u?.host ?? '', signin: s.signin, soon: !!s.soon };
+});
+const empty = Number.isInteger(data.emptyUnits) ? data.emptyUnits : 0;
+if (problems.length) { console.error('Problems in shops.json:\n' + problems.map((p) => '  - ' + p).join('\n')); process.exit(1); }
+
+fs.rmSync(D(), { recursive: true, force: true }); fs.cpSync(R('site'), D(), { recursive: true });
+const room = fs.existsSync(R('room/build/index.html'));
+if (room) {
+  fs.cpSync(R('room/build'), D('room'), { recursive: true, filter: (f) => !f.endsWith('.import') });
+  // The engine is ~40 MB and rarely changes: give it a name made from its contents so browsers can keep it for good.
+  const own = ['.js', '.wasm', '.audio.worklet.js', '.audio.position.worklet.js'], page = D('room/index.html'); let html = fs.readFileSync(page, 'utf8');
+  const m = /const GODOT_CONFIG = (\{.*?\});/s.exec(html), cfg = JSON.parse(m[1]), exe = cfg.executable;
+  const hash = sha(Buffer.concat(own.map((x) => fs.readFileSync(D('room', exe + x))))).slice(0, 12), base = `../engine/${hash}/godot`;
+  fs.mkdirSync(D('engine', hash), { recursive: true }); for (const x of own) fs.renameSync(D('room', exe + x), D('engine', hash, 'godot' + x));
+  cfg.fileSizes = Object.fromEntries(Object.entries(cfg.fileSizes).map(([k, v]) => [k === exe + '.wasm' ? base + '.wasm' : k, v]));
+  Object.assign(cfg, { executable: base, mainPack: exe + '.pck' });
+  html = html.replace(m[0], () => `const GODOT_CONFIG = ${JSON.stringify(cfg)};`).replace(`src="${exe}.js"`, `src="${base}.js"`); fs.writeFileSync(page, html);
+} else console.log('  note: room/build is missing, so only the plain menu is included (run tools/build-room.sh)');
+fs.writeFileSync(D('mall.json'), JSON.stringify({ title: data.title, room, shops, empty }));
+
+for (const f of walk(D())) if (!FAST && /\.(wasm|js|html|css|json|pck|svg)$/.test(f)) {
+  const raw = fs.readFileSync(f); if (raw.length < 900) continue;
+  for (const [ext, dir, fn] of [['.br', 'br', () => zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_LGWIN]: 24, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } })], ['.gz', 'gz', () => zlib.gzipSync(raw, { level: 9 })]]) {
+    const c = R('.cache', dir, sha(raw)); fs.mkdirSync(path.dirname(c), { recursive: true }); if (!fs.existsSync(c)) fs.writeFileSync(c, fn());
+    if (fs.statSync(c).size < raw.length * 0.95) fs.copyFileSync(c, f + ext);
+  }
+}
+// Caddy's ETag comes from size and time. A time made from the contents keeps it the same until the file changes.
+for (const f of walk(D())) { const t = 1500000000 + parseInt(sha(fs.readFileSync(f)).slice(0, 7), 16); fs.utimesSync(f, t, t); }
+console.log(`Built dist/: ${shops.length} shops, ${empty} empty units${Object.keys(local).length ? `, local overrides for ${Object.keys(local).join(', ')}` : ''}`);

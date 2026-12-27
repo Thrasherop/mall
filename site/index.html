@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Mall</title>
+<script>
+// Computers that can handle it start in the 3D hall; phones, slow machines and anyone who chose it get the plain menu.
+// ?from=<shop id> puts you outside that shop: other sites use it for their way back.
+const from = new URLSearchParams(location.search).get('from') ?? '', at = /^[a-z0-9-]{1,41}$/.test(from) ? '#at=' + from : '';
+const want = localStorage.getItem('mall:view');
+const small = matchMedia('(pointer:coarse)').matches || innerWidth < 800;
+const weak = (navigator.deviceMemory && navigator.deviceMemory < 4) || navigator.connection?.saveData || matchMedia('(prefers-reduced-motion:reduce)').matches;
+location.replace(((want ? want === 'room' : !small && !weak) ? 'room/' : 'list/') + at);
+</script>
+<noscript><meta http-equiv="refresh" content="0;url=list/"></noscript>
+</head>
+<body><a href="list/">Go to the shops</a></body>
+</html>
