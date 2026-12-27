@@ -74,7 +74,7 @@ func _chest(w: Dictionary, i: int) -> void:
 
 func _ask() -> void:
 	if host.js == null: return
-	asked = Time.get_ticks_msec() / 1000.0; var r := HTTPRequest.new(); r.timeout = 25.0; add_child(r)
+	asked = Time.get_ticks_msec() / 1000.0; var r := HTTPRequest.new(); r.timeout = 25.0; r.accept_gzip = false; add_child(r)
 	r.request_completed.connect(func(_a: int, code: int, _h: PackedStringArray, bytes: PackedByteArray) -> void:
 		r.queue_free(); var d: Variant = JSON.parse_string(bytes.get_string_from_utf8()) if code == 200 else null; var was := is_open; var before := said; var list: Array = []
 		failed = not d is Dictionary

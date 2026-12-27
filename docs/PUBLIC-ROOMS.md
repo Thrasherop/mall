@@ -41,15 +41,14 @@ Nothing is deleted. Exhibit files are sent with `no-store`, so browsers don't ke
 
 If the `state` folder is missing or was never set up, every exhibit is closed. In place of a list that could be half-written, each closed exhibit is one file.
 
-## Proposal: closing from the ticket desk
+## Closing from the ticket desk
 
-Not built yet. It comes with the Nextcloud rooms.
+An administrator can also do this in Nextcloud, at the sign-in gallery's ticket desk under "Public exhibits". Setting it up is in that repo's INSTALL.md. It works without it too, with the script above.
 
-**The link is that same `state` folder and nothing else.** On the server, the mall's container has it read-only. Nextcloud's container gets it too, with permission to write.
+**The link is that same `state` folder and nothing else.** The mall's container has it read-only. Nextcloud's container may write to it.
 
-1. The gallery app gets a page part at the ticket desk, "Public exhibits", that only an administrator sees.
-2. Its open and close buttons call one address in the app. Nextcloud itself checks each time that the caller is signed in as an administrator, and its request token. Everyone else is refused.
-3. The app makes or removes the file in `state/closed/`, with a name taken from a fixed pattern of letters, digits and dashes.
+- The desk's buttons call one address in the app. Nextcloud itself checks each time that the caller is signed in as an administrator, and its request token. Everyone else is refused.
+- The app then makes or removes the file in `state/closed/`. It accepts only names listed in `state/known`, which `./exhibit` writes there. Run `./exhibit list` once after adding an exhibit.
 
 Why this way:
 
@@ -57,7 +56,3 @@ Why this way:
 - **No second login.** The only check is Nextcloud's own.
 - **If Nextcloud is down**, the files stay as they are, so the last state holds.
 - **If the app were taken over**, the worst it could do through this folder is open or close exhibits.
-
-The other ways are worse: a web address on the mall for closing would need a password there, and letting the mall ask Nextcloud would make every visit depend on it.
-
-To set it up, the owner would add one line to Nextcloud's compose file (`./mall/state:/mall-state`) and make the folder writable for its user.

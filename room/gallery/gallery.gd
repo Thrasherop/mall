@@ -204,7 +204,7 @@ func _gate(id: String) -> void:
 ## Asks the server. It alone decides; this only shows what it said.
 func _ask(id: String) -> void:
 	var s: Dictionary = shows[id]; if s.waiting or host.js == null: return
-	s.waiting = true; s.asked = Time.get_ticks_msec() / 1000.0; var r := HTTPRequest.new(); add_child(r)
+	s.waiting = true; s.asked = Time.get_ticks_msec() / 1000.0; var r := HTTPRequest.new(); r.accept_gzip = false; add_child(r)
 	r.request_completed.connect(func(_a: int, code: int, _h: PackedStringArray, body: PackedByteArray) -> void:
 		s.waiting = false; r.queue_free()
 		var d: Variant = JSON.parse_string(body.get_string_from_utf8()) if code == 200 else null

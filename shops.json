@@ -11,7 +11,7 @@
       "look": "blocks", "colors": ["#3b6b3a", "#c9a06a"], "floor": 2, "unit": 3, "room": "worlds", "list": "worlds/" },
     { "id": "gallery", "name": "The Gallery", "sign": "GALLERY", "tagline": "Space photos, old maps and paintings.",
       "look": "gallery", "colors": ["#f4f1ea", "#1e1e24"], "floor": 2, "unit": 2, "room": "gallery", "list": "gallery/",
-      "members": { "name": "Private galleries", "about": "Everyone's own photos, for people with an account.", "url": "", "soon": true } }
+      "members": { "name": "Private galleries", "about": "Everyone's own photos, for people with an account.", "url": "https://thrasherop.dev/index.php/apps/mall/gallery", "soon": true } }
   ],
   "emptyUnits": 3
 }

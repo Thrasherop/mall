@@ -6,6 +6,8 @@
 set -e
 STATE="${STATE:-$(dirname "$0")/state}"; mkdir -p "$STATE/closed"; : > "$STATE/ready"
 known() { if [ -n "$EXHIBITS" ]; then ls "$EXHIBITS"; else docker exec "${MALL:-mall}" ls /srv-exhibits; fi; }
+# The gallery's ticket desk in Nextcloud reads the names from here.
+if known > "$STATE/known.part" && [ -s "$STATE/known.part" ]; then mv "$STATE/known.part" "$STATE/known"; else rm -f "$STATE/known.part"; fi
 case "$1" in
   list) known | while read -r n; do if [ -e "$STATE/closed/$n" ]; then echo "closed  $n"; else echo "open    $n"; fi; done;;
   open|close)
