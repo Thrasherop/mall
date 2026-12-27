@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Block Worlds | The Mall</title><meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="../shared/style.css"><link rel="stylesheet" href="../kit/kit.css">
+<style>:root{--rk-a:#2d2438;--rk-b:#f2b84b;--rk-c:#2d2438}#roomkit{position:fixed}#roomkit:empty{display:none}
+.world{padding:14px 16px;background:#fffaf1;border:1px solid #dccbb0;border-left:8px solid #5fa043;border-radius:6px}.world b{font-size:19px}.world p{margin:2px 0 10px;color:var(--dim)}h2{margin:26px 0 8px}
+main button{font:600 15px system-ui,sans-serif;padding:9px 16px;border:0;border-radius:7px;background:var(--teal);color:#fff;cursor:pointer}main button:focus-visible{outline:3px solid var(--pink)}.busy{color:#8a4b00;font-weight:600}</style>
+</head>
+<body>
+<header><h1>Block Worlds</h1><nav><a href="../list/">All shops</a></nav></header>
+<main id="all"><p>One moment…</p><noscript><p>This page needs JavaScript.</p></noscript></main>
+<script src="../kit/kit.js"></script><script src="shop.js"></script>
+<script type="module">
+import { h } from '../shared/dom.js';
+const all = document.getElementById('all'), root = h('div', { id: 'roomkit' }); document.body.append(root);
+// The same panels as in the 3D shop, without the 3D.
+const kit = { panel(title) { const body = h('div', { class: 'rk-body' }), back = document.activeElement, close = () => { shade.remove(); removeEventListener('keydown', key); back?.focus?.(); }, key = (e) => { if (e.key === 'Escape') close(); }; const shade = h('div', { class: 'rk-shade', onclick: (e) => { if (e.target === shade) close(); } }, h('section', { class: 'rk-panel rk-pick', role: 'dialog', 'aria-label': title }, h('header', {}, h('h2', {}, title), h('button', { class: 'rk-x', type: 'button', 'aria-label': 'Close', onclick: close }, '×')), body)); root.replaceChildren(shade); addEventListener('keydown', key);
+  return { close, get open() { return shade.isConnected; }, fill(...n) { body.replaceChildren(...n.flat(9).filter(Boolean)); (body.querySelector('[autofocus]') ?? body.querySelector('input,button'))?.focus(); } }; } };
+const l = await Worlds.list(), who = h('span', {}), showName = () => { who.textContent = Worlds.name.get() ? `You are ${Worlds.name.get()}. ` : 'You need the player name you used on a world. '; }; showName();
+all.replaceChildren(h('p', {}, 'Copies of the Minecraft worlds you played on, with your items in them.'), h('p', {}, who, h('button', { onclick: () => Worlds.rename(kit) }, 'Change my player name'), ' ', h('button', { onclick: () => Worlds.help(kit) }, 'How to open a world')));
+if (!l.open) all.append(h('p', { class: 'busy' }, l.message));
+for (const g of new Set(l.worlds.map((w) => w.group))) all.append(h('h2', {}, g || 'Worlds'), h('div', { class: 'row' }, l.worlds.filter((w) => w.group === g).map((w) => h('div', { class: 'world' }, h('b', {}, w.name), h('p', {}, `${Worlds.size(w.bytes)}${w.version ? `, Minecraft ${w.version}` : ''}, last played ${w.changed}`), w.running && h('p', { class: 'busy' }, 'In use right now: the copy could have damaged parts.'), l.open && h('button', { onclick: () => Worlds.take(w.id, kit, w) }, 'Download')))));
+if (!l.worlds.length && l.open) all.append(h('p', {}, 'No worlds here yet.'));
+new MutationObserver(showName).observe(root, { childList: true });
+</script>
+</body>
+</html>

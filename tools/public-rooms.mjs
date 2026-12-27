@@ -45,5 +45,7 @@ export function build({ R, D, shops, room, problems }) {
     fs.writeFileSync(X(id, 'exhibit.json'), JSON.stringify(x));
   }
   room_('gallery', { title: gal.title, members: members('gallery'), pictures, exhibits: gal.exhibits }, sg);
+  // ---- the worlds shop has no files of its own here: its list comes from the worlds service while people walk
+  if (shops.some((s) => s.room === 'worlds')) room_('worlds', { title: shops.find((s) => s.room === 'worlds').name }, {});
   console.log(`  public rooms: ${lib.books.length} books, ${pictures.length} pictures, ${gal.exhibits.length} exhibit${gal.exhibits.length === 1 ? '' : 's'}`);
 }

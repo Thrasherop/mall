@@ -1,9 +1,10 @@
 # The Mall
 
-A small 3D mall for `mall.thrasherop.dev`. Two floors, with escalators and a lift. You walk straight into the arcade, a public library and a public gallery; the parts that need an account lead to their own site. There's also a plain menu for phones and slow computers.
+A small 3D mall for `mall.thrasherop.dev`. Two floors, with escalators and a lift. You walk straight into the arcade, a public library, a public gallery and Block Worlds, where people take home Minecraft worlds they played on; the parts that need an account lead to their own site. There's also a plain menu for phones and slow computers.
 
 - **Shops:** all of them come from [shops.json](shops.json). Adding one is one entry: [docs/ADD-A-SHOP.md](docs/ADD-A-SHOP.md)
 - **The library and gallery, and closing an exhibit:** [docs/PUBLIC-ROOMS.md](docs/PUBLIC-ROOMS.md)
+- **Block Worlds:** the list and the downloads come from a separate container, in the `worlds` repo. This repo holds the room (`room/worlds`) and its page (`site/worlds`). Test: `tests/worlds.mjs`.
 - **Putting it online:** [docs/DEPLOY.md](docs/DEPLOY.md)
 - **The 3D models:** [docs/MODELS.md](docs/MODELS.md)
 - **Shops that aren't open yet:** [docs/COMING-SHOPS.md](docs/COMING-SHOPS.md)

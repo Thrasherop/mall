@@ -1,8 +1,13 @@
 # Plain HTTP inside the container. The reverse proxy in front handles HTTPS.
-# MALL_BIND, MALL_PORT, MALL_ROOT, MALL_ARCADE, MALL_EXHIBITS and MALL_STATE are only set when running without Docker.
+# MALL_BIND, MALL_PORT, MALL_ROOT, MALL_ARCADE, MALL_EXHIBITS, MALL_STATE and MALL_WORLDS are only set when running without Docker.
 {
 	admin off
 	auto_https off
+	servers {
+		# The real visitor's address comes from nginx on the same machine, and only from there.
+		trusted_proxies static private_ranges
+		trusted_proxies_strict
+	}
 }
 
 :{$MALL_PORT:80} {
@@ -35,6 +40,21 @@
 		respond @hidden 404
 		file_server {
 			precompressed br gzip
+		}
+	}
+
+	# Minecraft worlds: another container picks and sends them. It gets the visitor's address from here and nowhere else.
+	@worlds path /worlds/list /worlds/ask /worlds/get/*
+	handle @worlds {
+		header Content-Security-Policy "default-src 'none'; frame-ancestors 'self'"
+		reverse_proxy {$MALL_WORLDS:worlds:8080} {
+			header_up X-Visitor {client_ip}
+			header_up -Cookie
+			header_up -X-Forwarded-For
+			flush_interval -1
+			transport http {
+				dial_timeout 3s
+			}
 		}
 	}
 
@@ -85,4 +105,23 @@
 		}
 	}
 	log
+}
+
+# For the worlds container only: it has no internet, so a player name is passed on to Mojang here, and nothing else is.
+# This port isn't published, so nobody outside can use it.
+:{$MALL_NAMES_PORT:8181} {
+	bind {$MALL_BIND:0.0.0.0}
+	@name path_regexp n ^/name/([A-Za-z0-9_]{3,16})$
+	handle @name {
+		rewrite * /minecraft/profile/lookup/name/{re.n.1}
+		reverse_proxy {$MALL_MOJANG:https://api.minecraftservices.com} {
+			header_up Host {upstream_hostport}
+			header_up User-Agent "mall-worlds"
+			header_up -X-Forwarded-For
+			header_up -X-Forwarded-Host
+			header_up -X-Forwarded-Proto
+			header_up -Via
+		}
+	}
+	respond 404
 }

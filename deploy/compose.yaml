@@ -13,3 +13,7 @@ services:
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
     security_opt: ["no-new-privileges:true"]
+    networks: [default, mall-worlds]
+networks:
+  mall-worlds:
+    external: true                   # made by the worlds stack; start that one first

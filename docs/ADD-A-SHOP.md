@@ -29,6 +29,6 @@ Other shops fill their floor in order, left then right, and the mall grows by it
 
 Then `node tools/build.mjs`. It stops with a clear message if something is wrong.
 
-**A room needs a front that opens:** the part of its model that blocks the way must be a separate piece named `backdrop`. The arcade, library and gallery fronts have one. While the room loads, the doorway shows how far it is.
+**A room needs a front that opens:** the part of its model that blocks the way must be a separate piece named `backdrop`. The arcade, library, gallery and block fronts have one. While the room loads, the doorway shows how far it is.
 
 **Ways back:** another site can link to `https://mall.thrasherop.dev/?from=bakery`: visitors come out of that shop's door. `?in=arcade` starts inside a room. On a phone, both lead to the plain menu.

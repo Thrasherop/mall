@@ -97,7 +97,7 @@ func _picture(a: Hall, p: Dictionary, s: Vector2, at: Vector3, out: Vector3, on:
 	_plaque(n, p, s, prefix)
 	var pic := Pic.new(); pic.info = p; pic.mat = mat; pic.node = n; pic.base = base; pic.room = a; pics.append(pic)
 	var id := prefix + str(p.id); var title := str(p.title) if p.get("title") else "Untitled"; var by := "%s, %s" % [p.artist, p.year] if p.get("artist") else ""
-	host.add_target({"id": id, "node": n, "at": Vector3(0, 0, 0.05), "reach": 3.4, "title": title, "text": by, "verb": "look closer", "act": func() -> void: if host.js: host.js.info(id)})
+	host.add_target({"id": id, "node": n, "at": Vector3(0, 0, 0.05), "reach": 5.2, "title": title, "text": by, "verb": "look closer", "act": func() -> void: if host.js: host.js.info(id)})
 
 static var _light: StandardMaterial3D
 func _pool() -> StandardMaterial3D:

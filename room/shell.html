@@ -21,12 +21,14 @@ $GODOT_HEAD_INCLUDE
 <script src="$GODOT_URL"></script>
 <script src="../kit/kit.js"></script>
 <script src="../kit/room.js"></script>
+<script src="../worlds/shop.js"></script>
 <script>
 const GODOT_CONFIG = $GODOT_CONFIG;
 (async () => {
   const base = new URL('../', location.href).href, hash = new URLSearchParams(location.hash.slice(1)), data = await (await fetch(base + 'mall.json')).json(), stations = {};
   // The games live under arcade/, on this same site. The mall works without them; their shops then stay shut.
   const arcade = base + 'arcade/'; try { Object.assign(stations, await (await fetch(arcade + 'stations.json')).json()); for (const s of Object.values(stations)) RoomStation(s, arcade); } catch (e) { console.warn('No arcade here:', e.message); }
+  const kit3d = () => window.room.kit;
   let came = null; try { came = sessionStorage.getItem('mall:spot'); sessionStorage.removeItem('mall:spot'); } catch {}
   const plain = () => { try { localStorage.setItem('mall:view', 'list'); } catch {} location.href = base + 'list/'; };
   const room = await RoomPage({ config: GODOT_CONFIG, godot: '4.7.2', title: 'The Mall', data, stations, spot: hash.get('at') ?? came, music: { src: base + 'shared/mall.mp3', ...data.music },
@@ -36,6 +38,7 @@ const GODOT_CONFIG = $GODOT_CONFIG;
     go: (id) => { const s = data.shops.find((s) => s.id === id), m = s?.members, url = s && (!s.soon && s.url || m && !m.soon && m.url); if (!url) return; try { sessionStorage.setItem('mall:spot', id); } catch {} window.room.gone = id; location.href = url; },     // only addresses that came with the site
     inside: hash.get('in'), onReady: async (room) => {
       const fetchShop = async (s) => { room.onLoading(s.id, 0); try { const r = await room.fetchRoom(s.id, `${base}${s.room}/`); room.onPack(s.id, r.path, JSON.stringify({ script: r.info.script, data: { ...r.data, base: `../${s.room}/`, open_front: true } })); } catch (e) { console.error(`The room for ${s.name} couldn't be loaded:`, e); room.onLoading(s.id, -1); } };
+      room.world = (id) => Worlds.take(id, kit3d()); room.worldName = () => Worlds.rename(kit3d()); room.worldHelp = () => Worlds.help(kit3d());
       room.again = (id) => { const s = data.shops.find((s) => s.id === id); if (s) fetchShop(s); };      // someone pressed E at a door that didn't open
       for (const s of data.shops.filter((s) => s.room && !s.soon)) await fetchShop(s); } });
   // Back from another website with this page still in memory: step out of that shop's door.
