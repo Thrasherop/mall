@@ -1,5 +1,5 @@
 # Plain HTTP inside the container. The reverse proxy in front handles HTTPS.
-# MALL_BIND, MALL_PORT, MALL_ROOT and MALL_ARCADE are only set when running without Docker.
+# MALL_BIND, MALL_PORT, MALL_ROOT, MALL_ARCADE, MALL_EXHIBITS and MALL_STATE are only set when running without Docker.
 {
 	admin off
 	auto_https off
@@ -20,6 +20,7 @@
 	header {
 		X-Content-Type-Options nosniff
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		X-Robots-Tag "noindex, nofollow"
 		-Server
 	}
 	encode zstd gzip
@@ -32,6 +33,43 @@
 		header Referrer-Policy same-origin
 		@hidden path */Dockerfile */.*
 		respond @hidden 404
+		file_server {
+			precompressed br gzip
+		}
+	}
+
+	# Exhibits can be closed at any moment: a file in /state/closed with the exhibit's name closes it, for direct
+	# addresses too. They live outside the site's own folder, so this is the only way to them. Nothing of them is kept
+	# in any cache. If /state isn't there, all of them are closed.
+	handle /exhibits/* {
+		header Cache-Control no-store
+		header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+		# Only addresses of exactly this shape are looked at; the name in them is the name of the file that closes it.
+		@file path_regexp x ^/exhibits/([a-z0-9-]+)/[a-z0-9-]+\.(json|webp)$
+		handle @file {
+			@unready not file {
+				root {$MALL_STATE:/state}
+				try_files /ready
+			}
+			respond @unready "Closed" 404
+			@closed file {
+				root {$MALL_STATE:/state}
+				try_files /closed/{re.x.1}
+			}
+			respond @closed "Closed" 404
+			root * {$MALL_EXHIBITS:/srv-exhibits}
+			uri strip_prefix /exhibits
+			file_server
+		}
+		respond "Closed" 404
+	}
+
+	# Books: other people's pages, so no scripts but ours, and only this site may frame them.
+	@book path_regexp ^/library/[a-z0-9-]+/
+	handle @book {
+		root * {$MALL_ROOT:/srv}
+		header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+		header Referrer-Policy no-referrer
 		file_server {
 			precompressed br gzip
 		}

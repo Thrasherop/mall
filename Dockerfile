@@ -33,6 +33,7 @@ RUN node tools/build.mjs --no-local --arcade /arcade
 FROM caddy:2-alpine
 COPY Caddyfile /etc/caddy/Caddyfile
 COPY --from=site /src/dist /srv
+COPY --from=site /src/dist-exhibits /srv-exhibits
 COPY --from=arcade /srv /srv-arcade
 EXPOSE 80
 HEALTHCHECK CMD wget -qO- http://127.0.0.1/healthz || exit 1

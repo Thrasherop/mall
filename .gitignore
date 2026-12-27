@@ -6,3 +6,5 @@ room/.godot/
 room/build/
 shops.local.json
 tests/shots/
+dist-exhibits/
+state/

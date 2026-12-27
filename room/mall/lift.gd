@@ -25,11 +25,16 @@ func setup(h: Node3D) -> void:
 		for s: float in [-1.0, 1.0]: var l := Build.piece(M + "lift_door.glb", {}, Vector3(0.56, 2.15, 0.05)); l.position = Vector3(s * 0.28, y, z * 0.95); add_child(l); pair.append(l)
 		pair.append(Build.solid(self, Vector3(0, y + 1.1, z), Vector3(1.12, 2.2, 0.1))); doors.append(pair)
 	cab = AnimatableBody3D.new(); var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(1.7, 0.2, 1.9); c.shape = b; c.position.y = -0.1; cab.add_child(c); cab.add_child(Build.piece(M + "lift_cab.glb", {}, Vector3(1.6, 0.05, 1.6))); add_child(cab)
-	for f in 2: host.add_target({"id": "lift%d" % f, "node": self, "at": Vector3(0.0, TOP * f + 1.4, 1.0 if f == 0 else -1.0), "reach": 2.6, "title": "Lift", "text": "", "verb": "call it", "act": call_to.bind(f)})
+	for f in 2: host.add_target({"id": "lift%d" % f, "node": self, "at": Vector3(0.0, TOP * f + 1.4, 1.0 if f == 0 else -1.0), "reach": 2.8, "around": 1.7, "title": "Lift", "text": "", "verb": "call it", "act": at_door.bind(f)})
 	host.add_target({"id": "lift", "node": cab, "at": Vector3(0, 1.5, 0), "reach": 0.0, "around": 1.35, "title": "Lift", "text": "", "verb": "go up", "act": ride})
 
 func call_to(f: int) -> void:
 	if not moving and level != f: level = f; moving = true
+
+## E at a door: calls the lift, or steps in when it is already there.
+func at_door(f: int) -> void:
+	if level != f: call_to(f)
+	elif open[f] > 0.5: var into := to_global(Vector3(0, TOP * f + 0.05, 0)); host.blink(func() -> void: host.walker.place(into, global_rotation.y + (PI if f == 0 else 0.0)))
 
 func ride() -> void: call_to(1 - level)
 
@@ -45,4 +50,4 @@ func _physics_process(dt: float) -> void:
 		cab.position.y = move_toward(cab.position.y, goal, v * dt)
 	for t in host.targets:       # what the prompts say depends on where the cab is
 		if t.id == "lift": t.verb = "" if moving else "go down" if level == 1 else "go up"
-		elif t.id == "lift0" or t.id == "lift1": var f := int(str(t.id)[4]); t.reach = 0.0 if level == f else 2.6; t.text = "On its way" if moving else ""
+		elif t.id == "lift0" or t.id == "lift1": var f := int(str(t.id)[4]); var inside_ := cab.to_local(host.walker.global_position); var in_cab := absf(inside_.x) < 0.8 and absf(inside_.z) < 0.85; t.reach = 0.0 if in_cab else 2.8; t.around = 0.0 if in_cab else 1.7; t.verb = "" if moving else "step in" if level == f else "call it"; t.text = "On its way" if moving else ""

@@ -1,0 +1,10 @@
+/* Laid over Project Gutenberg's own pages: easier on the eyes, whatever each book brought along. */
+html{background:#f4ecdc;color:#2b2320;scroll-behavior:auto}
+body{max-width:39em!important;margin:0 auto!important;padding:76px 22px 90px!important;font:var(--size,19px)/1.62 Georgia,"Times New Roman",serif!important;text-align:left!important;background:none!important;color:inherit!important}
+body.night,html.night{background:#1b1714!important;color:#d9cdbb!important}html.night a{color:#e8c27a}
+img{max-width:100%!important;height:auto!important}pre{white-space:pre-wrap;font:inherit}table{max-width:100%;display:block;overflow-x:auto}
+p{max-width:none!important}h1,h2,h3{line-height:1.25!important}
+#rd{position:fixed;z-index:9;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;padding:7px;border-radius:12px;background:#2d1c12;color:#f6ead7;font:600 14px/1 system-ui,sans-serif;box-shadow:0 3px 16px #0006;max-width:calc(100vw - 16px)}
+#rd button,#rd select{font:inherit;color:inherit;background:#ffffff1c;border:1px solid #ffffff30;border-radius:8px;padding:9px 12px;cursor:pointer}#rd select{max-width:15em}#rd select option{color:#222}
+#rd button:hover{background:#ffffff30}#rd :focus-visible{outline:3px solid #e8c27a;outline-offset:1px}#rd output{min-width:3.4em;text-align:center;font-variant-numeric:tabular-nums}
+@media(max-width:560px){#rd select{max-width:7.5em}#rd .far{display:none}}

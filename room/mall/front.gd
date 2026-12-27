@@ -26,6 +26,7 @@ var target := {}
 var plain: Font = preload("res://kit/fonts/Righteous-Regular.ttf")
 
 func setup(h: Node3D, d: Dictionary, up: bool) -> void:
+	for x: float in [-1.0, 1.0]: add_child(Build.box(Vector3(x * 3.86, 1.37 if up else 2.1, -0.62), Vector3(0.42, 2.74 if up else 4.18, 1.2), "main", {"main": d.colors[0] if not d.is_empty() else "8e8296"}))
 	host = h; shop = d; upper = up; deep = 1.4 if up else 3.0; var wide := 2.0 if up else 2.2; var tall := 2.05 if up else 2.8; var top := 2.75 if up else 4.2
 	kind = "empty" if d.is_empty() else "soon" if d.soon else "room" if d.get("room", "") != "" else "away"
 	if kind == "empty":
@@ -75,7 +76,10 @@ func waiting(p: float) -> void:
 	target.text = str(shop.tagline) + ("\nIt couldn't be loaded." if bad else "\nThe room is still loading. The door opens by itself."); target.verb = "try again" if bad else ""
 
 ## The room behind has arrived: take away what closed the way through.
-func open_up() -> void:
+func open_up(zone: Node3D) -> void:
+	# From far away the room isn't drawn. This keeps the sky outside from shining through its doorway then.
+	var veil := MeshInstance3D.new(); var vq := QuadMesh.new(); vq.size = Vector2(3.0, 3.2); veil.mesh = vq; veil.position = Vector3(0, 1.6, -deep + 0.01); veil.material_override = Build.mat("glow_v", {"glow_v": Color.html(shop.colors[0]).darkened(0.45).to_html(false)}); add_child(veil); veil.visible = not zone.visible
+	zone.visibility_changed.connect(func() -> void: veil.visible = not zone.visible)
 	var b := model.find_child("backdrop", true, false); if b: b.queue_free()
 	if shut: shut.queue_free(); shut = null
 	target.text = _text(); target.verb = "go in"

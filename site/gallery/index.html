@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Gallery | The Mall</title><meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="../shared/style.css">
+<style>figure{margin:0;background:#fffaf1;border:1px solid #dccbb0;border-radius:6px;overflow:hidden}figure img{display:block;width:100%;height:220px;object-fit:cover;background:#ddd}figcaption{padding:10px 14px 14px}figcaption b{color:var(--teal)}figcaption p{margin:2px 0 0;color:var(--dim)}h2{margin:26px 0 8px}.words{max-width:70ch;white-space:pre-line}</style>
+</head>
+<body>
+<header><h1>The Gallery</h1><nav><a href="../list/">All shops</a></nav></header>
+<main id="all"><noscript><p>This page needs JavaScript.</p></noscript></main>
+<script type="module">
+import { h } from '../shared/dom.js';
+const d = await (await fetch('catalog.json')).json(), all = document.getElementById('all');
+const fig = (base, p, by, src, label) => h('figure', {}, h('a', { href: `${base}${p.id}.webp` }, h('img', { src: `${base}${p.id}-small.webp`, alt: p.title ?? 'Untitled', loading: 'lazy' })), h('figcaption', {}, h('b', {}, (p.title ?? 'Untitled') + (p.part ? ` (${p.part})` : '')), h('p', {}, by), h('p', {}, p.about ?? p.text), h('p', {}, h('a', { href: src, rel: 'noopener noreferrer' }, label))));
+for (const r of new Set(d.pictures.map((p) => p.room))) all.append(h('h2', {}, r), h('div', { class: 'row' }, d.pictures.filter((p) => p.room === r).map((p) => fig('pictures/', p, `${p.artist}, ${p.year}. ${p.licence}.`, p.source, 'Source'))));
+// An exhibit that is closed isn't there: the server refuses it.
+for (const id of d.exhibits) { const r = await fetch(`../exhibits/${id}/exhibit.json`, { cache: 'no-store' }); if (!r.ok) continue; const x = await r.json(); all.append(h('h2', {}, x.title), h('p', {}, x.credit + ' ', h('a', { href: x.source, rel: 'noopener noreferrer' }, x.source_label)), h('p', { class: 'words' }, x.text), h('div', { class: 'row' }, x.pictures.map((p) => fig(`../exhibits/${id}/`, p, 'By ' + x.artist, x.source, x.source_label)))); }
+</script>
+</body>
+</html>

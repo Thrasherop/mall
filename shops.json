@@ -4,12 +4,14 @@
   "shops": [
     { "id": "arcade", "name": "The Arcade", "sign": "ARCADE", "tagline": "Browser games, and the same game made by different AI models.",
       "look": "neon", "colors": ["#2a1259", "#ff4fd8"], "room": "arcade", "list": "arcade/list/" },
-    { "id": "library", "name": "The Library", "sign": "Library", "tagline": "Documents and videos on shelves. For people with an account.",
-      "look": "books", "colors": ["#4a2616", "#e8c27a"], "unit": 3, "url": "https://thrasherop.dev/index.php/apps/library/", "signin": true, "soon": true },
+    { "id": "library", "name": "The Library", "sign": "Library", "tagline": "Old books about new worlds. Take one from the shelf, or have it sent down the tube.",
+      "look": "books", "colors": ["#4a2616", "#e8c27a"], "unit": 5, "room": "library", "list": "library/",
+      "members": { "name": "Members' reading room", "about": "Your own documents and videos, for people with an account.", "url": "https://thrasherop.dev/index.php/apps/library/", "soon": true } },
     { "id": "worlds", "name": "Block Worlds", "sign": "BLOCK WORLDS", "tagline": "Minecraft worlds to download and explore.",
       "look": "blocks", "colors": ["#3b6b3a", "#c9a06a"], "floor": 2, "soon": true },
-    { "id": "gallery", "name": "The Gallery", "sign": "GALLERY", "tagline": "A photo gallery, for people with an account.",
-      "look": "gallery", "colors": ["#f4f1ea", "#1e1e24"], "floor": 2, "signin": true, "soon": true }
+    { "id": "gallery", "name": "The Gallery", "sign": "GALLERY", "tagline": "Space photos, old maps and paintings.",
+      "look": "gallery", "colors": ["#f4f1ea", "#1e1e24"], "floor": 2, "room": "gallery", "list": "gallery/",
+      "members": { "name": "Private galleries", "about": "Everyone's own photos, for people with an account.", "url": "", "soon": true } }
   ],
   "emptyUnits": 3
 }

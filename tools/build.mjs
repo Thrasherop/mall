@@ -31,8 +31,9 @@ const shops = data.shops.map((s) => ({ ...s, ...local[s.id] })).map((s) => {
   // Only https, so a typo can't turn a door into a script or an unprotected page. Local overrides may use this computer.
   let u = null; if (s.url) try { u = new URL(s.url); } catch { bad('"url" is not a full address'); }
   if (u && u.protocol !== 'https:' && !(local[s.id]?.url && /^(localhost|127\.0\.0\.1)$/.test(u.hostname))) bad('"url" must start with https://');
+  if (s.members?.url && !/^https:/.test(s.members.url)) bad('"members.url" must start with https://');
   if (u && (u.username || u.password)) bad('"url" must not contain a user name or password');
-  return { id: s.id, name: s.name, sign: s.sign, tagline: s.tagline, look: s.look, colors: s.colors, floor: s.floor ?? 1, unit: s.unit ?? 0, room: s.room ?? '', list: s.list ?? '', url: u?.href ?? '', host: u?.host ?? '', signin: !!s.signin, soon: !!s.soon };
+  return { id: s.id, name: s.name, sign: s.sign, tagline: s.tagline, look: s.look, colors: s.colors, floor: s.floor ?? 1, unit: s.unit ?? 0, room: s.room ?? '', list: s.list ?? '', url: u?.href ?? '', host: u?.host ?? '', signin: !!s.signin, soon: !!s.soon, ...(s.members ? { members: { name: s.members.name, about: s.members.about, url: s.members.url ?? '', host: s.members.url ? new URL(s.members.url).host : '', soon: !!s.members.soon } } : {}) };
 });
 const empty = Number.isInteger(data.emptyUnits) ? data.emptyUnits : 0;
 if (problems.length) { console.error('Problems in shops.json:\n' + problems.map((p) => '  - ' + p).join('\n')); process.exit(1); }
@@ -54,6 +55,9 @@ if (room) {
   html = html.replace(m[0], () => `const GODOT_CONFIG = ${JSON.stringify(cfg)};`).replace(`src="${exe}.js"`, `src="${base}.js"`); fs.writeFileSync(page, html);
 } else console.log('  note: room/build is missing, so only the plain menu is included (run tools/build-room.sh)');
 fs.writeFileSync(D('mall.json'), JSON.stringify({ title: data.title, room, shops, empty, music: fs.existsSync(R('site/shared/mall-music.json')) ? json(R('site/shared/mall-music.json')) : null }));
+
+await import('./public-rooms.mjs').then((m) => m.build({ R, D, shops, room, problems }));
+if (problems.length) { console.error('Problems in public/:\n' + problems.map((p) => '  - ' + p).join('\n')); process.exit(1); }
 
 for (const f of walk(D())) if (!FAST && /\.(wasm|js|html|css|json|pck|svg)$/.test(f)) {
   const raw = fs.readFileSync(f); if (raw.length < 900) continue;

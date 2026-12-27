@@ -28,7 +28,7 @@ func pack_arrived(id: String, path: String, text: String) -> void:
 	var f: Node3D = hall.fronts.get(id); var d: Variant = JSON.parse_string(text)
 	if f == null or f.shut == null or not d is Dictionary or not ProjectSettings.load_resource_pack(path, false): return
 	var script: Variant = load(str(d.script)); if not script is GDScript: return
-	add_zone(script.new(), f.room_at(), d.data); f.open_up()
+	var zone: Node3D = script.new(); add_zone(zone, f.room_at(), d.data); f.open_up(zone)
 	if js and str(js.inside) == id: go_inside(id)
 
 func pack_loading(id: String, part: float) -> void: var f: Node3D = hall.fronts.get(id); if f: f.waiting(part)

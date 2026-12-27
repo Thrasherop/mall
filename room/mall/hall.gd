@@ -23,11 +23,13 @@ var rows := 3
 var ride_z := 0.0
 var steps: Array[MultiMesh] = []
 var run := 0.0
+var above := 0.0                     # 0 on the ground floor, 1 upstairs
 var plain: Font = preload("res://kit/fonts/Righteous-Regular.ttf")
 
 func inside(p: Vector3) -> bool: return absf(p.x) < HALF + 3.0
-func mood() -> Dictionary: return {"sky": Color.html("9db8cf"), "ambient": Color.html("ffe6cf"), "energy": 0.66, "sun": 0.75, "fill": 0.25}
-func watch(p: Vector3, _here: bool) -> void: visible = absf(p.x) < HALF + 14.0
+## Upstairs is closer to the glass roof, but its cream walls would wash out in the same light.
+func mood() -> Dictionary: return {"sky": Color.html("9db8cf"), "ambient": Color.html("ffe0c4"), "energy": lerpf(0.66, 0.5, above), "sun": lerpf(0.75, 0.52, above), "fill": lerpf(0.25, 0.16, above)}
+func watch(p: Vector3, _here: bool) -> void: visible = absf(p.x) < HALF + 14.0; above = clampf(p.y / UP, 0.0, 1.0)
 
 func build(h: Node3D, d: Dictionary) -> void:
 	host = h; data = d; name = "Hall"
@@ -87,6 +89,11 @@ func _floor() -> void:
 	mat.set_shader_parameter("shops", at.size()); at.resize(16); col.resize(16); mat.set_shader_parameter("shop_at", at); mat.set_shader_parameter("shop_col", col); m.material_override = mat; add_child(m)
 	Build.solid(self, Vector3(0, -0.25, (z_near + z_far) * 0.5), Vector3(HALF * 2 + 1, 0.5, z_near - z_far + 1))
 
+	# upstairs: tiles too, or the bright cream floor runs into the walls
+	var tiles := ShaderMaterial.new(); tiles.shader = preload("res://mall/shaders/upper_floor.gdshader"); var front := z_far + LAND
+	for q: Array in [[-HALF, -EDGE - 0.12, z_near, front], [EDGE + 0.12, HALF, z_near, front], [-HALF, HALF, front - 0.1, z_far]]:
+		var u := MeshInstance3D.new(); var up := PlaneMesh.new(); up.size = Vector2(q[1] - q[0], q[2] - q[3]); u.mesh = up; u.position = Vector3((q[0] + q[1]) * 0.5, UP + 0.008, (q[2] + q[3]) * 0.5); u.material_override = tiles; add_child(u)
+
 # ---------------------------------------------------------------- the far end: escalators, lift, landing
 
 func _far_end() -> void:
@@ -106,6 +113,14 @@ func _far_end() -> void:
 		Build.solid(self, Vector3(x, 0.45, ride_z - 0.6), Vector3(w, 1.0, 1.24)); Build.solid(self, Vector3(x, UP * 0.5 + 0.42, ride_z - 5.7), Vector3(w, 1.0, length), Vector3(slope, 0, 0)); Build.solid(self, Vector3(x, UP + 0.45, ride_z - 10.8), Vector3(w, 1.0, 1.24))
 	Build.solid(self, Vector3(0, 0.9, ride_z - 8.8), Vector3(3.0, 1.8, 5.0))          # you can't walk under the low end
 	var lift := Lift.new(); lift.position = Vector3(2.8, 0, front + 0.98); add_child(lift); lift.setup(host); Build.shade(self, Vector3(2.8, 0, front + 0.98), Vector2(2.1, 2.1), 0.35)
+
+## Walking onto an escalator: a gentle pull to the middle of the lane, so nobody hangs on the end of a railing.
+func _physics_process(dt: float) -> void:
+	if host == null or not visible or not host.can_move(): return
+	var p := to_local(host.walker.global_position); var up := p.y > UP * 0.5; var v: float = host.walker.velocity.z
+	if absf(p.x) > 1.95 or (up and (p.z > ride_z - 10.0 or p.z < ride_z - 13.0 or v < 0.5)) or (not up and (p.z < ride_z - 1.2 or p.z > ride_z + 1.6 or p.y > 0.6 or v > -0.5)): return
+	var right := -1.0 if up else 1.0; var lane := right if absf(p.x) < 0.4 else signf(p.x); var off := 0.75 * lane - p.x
+	if absf(off) > 0.03: host.walker.global_position.x += clampf(off, -1.0, 1.0) * minf(1.0, dt * 6.0) + signf(off) * minf(absf(off), dt * 0.6)
 
 func _process(dt: float) -> void:
 	if not visible: return

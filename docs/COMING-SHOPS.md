@@ -23,4 +23,4 @@ A Nextcloud app like the library, so the photos never leave Nextcloud and its pe
 |---|---|---|
 | The page and its rules, the kit, opening files, the plain list, the tests | bookcases, books, requests at the desk | frames, rooms laid out from albums |
 
-A small public library and gallery, open to everyone inside the mall, are planned as well. They would use only files placed in this repo by hand, with the source and licence of each.
+The public library and gallery inside the mall are built ([PUBLIC-ROOMS.md](PUBLIC-ROOMS.md)). The doors at their backs will lead to these.
