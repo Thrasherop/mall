@@ -7,7 +7,7 @@ Two rooms of the mall that need no sign-in. Everything in them is a file in `pub
 | `public/library.json` | The books, in shelf order |
 | `public/gallery.json` | The pictures. Each `room` name becomes a room. |
 | `public/library/<id>/`, `public/gallery/<id>.webp` | The files themselves |
-| `public/exhibits/<id>/` | An exhibit: its own room, its own folder |
+| `exhibits/<name>/` | An exhibit: its own room, its own folder. **Never in this repo or in the image** |
 
 ## Swapping a book or picture
 
@@ -21,14 +21,23 @@ Books keep Project Gutenberg's text and licence. Not every number has a web vers
 
 ## Exhibits
 
-An exhibit is one folder with an `exhibit.json` and its pictures, plus its name under `exhibits` in `gallery.json`. To remove it for good, delete both and build.
+An exhibit is other people's work, shown with their name and a link. This repo is public, so exhibits stay out of it: git ignores `exhibits/`, and the image doesn't contain it either. The server gets them as a folder of its own ([DEPLOY.md](DEPLOY.md)), and the mall asks it which there are. **Without that folder everything works, and the gallery just has one room less.**
+
+One exhibit is one folder in `exhibits/`, with small letters, digits and dashes in its name. It holds the pictures (`<id>.webp` and `<id>-small.webp`, without hidden data) and an `exhibit.json`:
+
+```json
+{ "title": "", "artist": "", "credit": "", "source": "https://…", "source_label": "", "text": "the artist's own words",
+  "pictures": [ { "id": "01", "title": "", "text": "" } ] }
+```
+
+`node tools/exhibits.mjs` checks them and puts them ready in `dist-exhibits/`. To take one down for good, delete its folder on the server.
 
 **Closing one takes effect at once, without a build or restart:**
 
 ```sh
 ./exhibit list
-./exhibit close sample-show
-./exhibit open sample-show
+./exhibit close <name>
+./exhibit open <name>
 ```
 
 The script (`deploy/exhibit`) only makes or removes an empty file in `state/closed/`. The mall's web server looks for that file on every request. While it's there:

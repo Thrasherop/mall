@@ -29,6 +29,6 @@ With Docker: `docker build -t mall . && docker run --rm -p 8130:80 mall`
 
 ## Credits
 
-Books from Project Gutenberg, pictures from Wikimedia Commons, each with its source in `public/`.
+Books from Project Gutenberg, pictures from Wikimedia Commons, each with its source in `public/`. Exhibits are other people's work and aren't in this repo: see [docs/PUBLIC-ROOMS.md](docs/PUBLIC-ROOMS.md).
 
 3D models by GPT-6.3 Astra. The music is computed from sine waves and noise by `tools/make-music.mjs`, written for this mall; no recordings or samples are in it, and it may be used freely (CC0). Fonts: Monoton, Audiowide, Righteous and Cinzel Decorative, all under the SIL Open Font License (texts beside the fonts).

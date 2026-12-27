@@ -15,7 +15,8 @@ const d = await (await fetch('catalog.json')).json(), all = document.getElementB
 const fig = (base, p, by, src, label) => h('figure', {}, h('a', { href: `${base}${p.id}.webp` }, h('img', { src: `${base}${p.id}-small.webp`, alt: p.title ?? 'Untitled', loading: 'lazy' })), h('figcaption', {}, h('b', {}, (p.title ?? 'Untitled') + (p.part ? ` (${p.part})` : '')), h('p', {}, by), h('p', {}, p.about ?? p.text), h('p', {}, h('a', { href: src, rel: 'noopener noreferrer' }, label))));
 for (const r of new Set(d.pictures.map((p) => p.room))) all.append(h('h2', {}, r), h('div', { class: 'row' }, d.pictures.filter((p) => p.room === r).map((p) => fig('pictures/', p, `${p.artist}, ${p.year}. ${p.licence}.`, p.source, 'Source'))));
 // An exhibit that is closed isn't there: the server refuses it.
-for (const id of d.exhibits) { const r = await fetch(`../exhibits/${id}/exhibit.json`, { cache: 'no-store' }); if (!r.ok) continue; const x = await r.json(); all.append(h('h2', {}, x.title), h('p', {}, x.credit + ' ', h('a', { href: x.source, rel: 'noopener noreferrer' }, x.source_label)), h('p', { class: 'words' }, x.text), h('div', { class: 'row' }, x.pictures.map((p) => fig(`../exhibits/${id}/`, p, 'By ' + x.artist, x.source, x.source_label)))); }
+const shows = await fetch('../exhibits/list.json', { cache: 'no-store' }).then((r) => r.ok ? r.json() : []).catch(() => []);
+for (const id of shows) { const r = await fetch(`../exhibits/${id}/exhibit.json`, { cache: 'no-store' }); if (!r.ok) continue; const x = await r.json(); all.append(h('h2', {}, x.title), h('p', {}, x.credit + ' ', h('a', { href: x.source, rel: 'noopener noreferrer' }, x.source_label)), h('p', { class: 'words' }, x.text), h('div', { class: 'row' }, x.pictures.map((p) => fig(`../exhibits/${id}/`, p, 'By ' + x.artist, x.source, x.source_label)))); }
 </script>
 </body>
 </html>

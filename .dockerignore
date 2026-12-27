@@ -10,3 +10,6 @@ tests
 docs
 deploy
 *.md
+exhibits
+dist-exhibits
+state

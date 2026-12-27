@@ -7,4 +7,7 @@ room/build/
 shops.local.json
 tests/shots/
 dist-exhibits/
+# other people's work, never part of this repo (docs/PUBLIC-ROOMS.md)
+exhibits/
+!deploy/exhibit
 state/

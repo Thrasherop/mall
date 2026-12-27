@@ -8,6 +8,7 @@ services:
       - "127.0.0.1:8086:80"      # reachable only through nginx on the same machine
     volumes:
       - ./state:/state:ro            # which exhibits are closed; see ./exhibit
+      - ./exhibits:/srv-exhibits:ro  # the exhibits themselves; may be empty
     read_only: true
     tmpfs: [/config, /data]
     cap_drop: [ALL]

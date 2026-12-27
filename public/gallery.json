@@ -1,7 +1,6 @@
 {
-  "about": "The public gallery's pictures. Each room name becomes a room, in the order it first appears. To swap a picture, change its line and run tools/fetch-public.mjs. 'exhibits' are folders in public/exhibits. See docs/PUBLIC-ROOMS.md.",
+  "about": "The public gallery's pictures. Each room name becomes a room, in the order it first appears. To swap a picture, change its line and run tools/fetch-public.mjs. Exhibits aren't listed here. See docs/PUBLIC-ROOMS.md.",
   "title": "The Gallery",
-  "exhibits": ["sample-show"],
   "pictures": [
     {"id": "aldrin", "room": "Space photos", "title": "Buzz Aldrin and the Flag", "artist": "Neil Armstrong / NASA", "year": "1969", "about": "Apollo 11, July 20, 1969. Neil Armstrong held the camera, so he is hardly in any of the pictures.", "licence": "Public domain", "source": "https://commons.wikimedia.org/wiki/File:Buzz_Aldrin_and_the_US_flag_on_the_Moon,_AS11-40-5874.jpg", "commons": "File:Buzz Aldrin and the US flag on the Moon, AS11-40-5874.jpg"},
     {"id": "earthrise", "room": "Space photos", "title": "Earthrise", "artist": "Bill Anders / NASA", "year": "1968", "about": "Taken from Apollo 8 on Christmas Eve, when Earth came up over the edge of the Moon.", "licence": "Public domain", "source": "https://commons.wikimedia.org/wiki/File:NASA_Earthrise_AS08-14-2383_Apollo_8_1968-12-24.jpg", "commons": "File:NASA Earthrise AS08-14-2383 Apollo 8 1968-12-24.jpg"},

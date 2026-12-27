@@ -4,16 +4,10 @@
 // Pictures are made web-sized and lose all their hidden data (camera, place, comments). Books keep Project Gutenberg's own
 // text, including its licence, and lose scripts and links to other sites' files.
 // Slow on purpose: Wikimedia Commons asks for few requests. Run it by hand; the build only uses what is already here.
-import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import sharp from 'sharp';
+import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import sharp from 'sharp'; import { picture, BIG } from './web-picture.mjs';
 const ROOT = path.resolve(import.meta.dirname, '..'), P = (...p) => path.join(ROOT, 'public', ...p), json = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const again = process.argv.slice(2), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), UA = { 'User-Agent': 'MallCuration/1.0 (personal, non-commercial)' }; let last = 0;
 async function get(url) { for (let k = 0; k < 4; k++) { await sleep(Math.max(0, last + 9000 - Date.now())); last = Date.now(); const r = await fetch(url, { headers: UA }); if (r.ok) return r; if (r.status === 404) throw new Error(`not there: ${url}`); console.log(`  ${r.status}, waiting`); await sleep(60000 * (k + 1)); } throw new Error(`gave up on ${url}`); }
-
-const BIG = 1920, SMALL = 640;
-async function picture(buf, to, id) {
-  fs.mkdirSync(to, { recursive: true });       // sharp leaves out all metadata unless asked to keep it
-  const img = sharp(buf, { limitInputPixels: false }).rotate(), big = await img.clone().resize(BIG, BIG, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toFile(path.join(to, id + '.webp')); await img.clone().resize(SMALL, SMALL, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toFile(path.join(to, id + '-small.webp')); return { width: big.width, height: big.height };
-}
 
 function unzip(b) { // enough for Project Gutenberg's archives
   let e = b.length - 22; while (b.readUInt32LE(e) !== 0x06054b50) e--; const out = {}; let p = b.readUInt32LE(e + 16);
@@ -37,5 +31,3 @@ if (todo.length) {
   for (const p of todo) { const i = info[p.commons]; if (!i) { console.log('NOT FOUND', p.commons); continue; } const licence = i.extmetadata.LicenseShortName?.value; if (!/^(public domain|cc0|cc by)/i.test(licence ?? '')) { console.log('LICENCE?  ', p.id, licence); continue; }
     const s = await picture(Buffer.from(await (await get(i.thumburl ?? i.url)).arrayBuffer()), P('gallery'), p.id); console.log('picture ', p.id, `${s.width}x${s.height}`, licence); }
 }
-// An exhibit's own pictures: local originals named in its list, made web-sized the same way.
-for (const id of list.exhibits) { const dir = P('exhibits', id), x = json(path.join(dir, 'exhibit.json')), from = process.env.ORIGINALS; for (const p of x.pictures) if (from && p.original && (again.includes(id) || !fs.existsSync(path.join(dir, p.id + '.webp')))) { const s = await picture(fs.readFileSync(path.join(from, p.original)), dir, p.id); console.log('exhibit ', id, p.id, `${s.width}x${s.height}`); } }

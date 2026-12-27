@@ -57,6 +57,8 @@ if (room) {
 fs.writeFileSync(D('mall.json'), JSON.stringify({ title: data.title, room, shops, empty, music: fs.existsSync(R('site/shared/mall-music.json')) ? json(R('site/shared/mall-music.json')) : null }));
 
 await import('./public-rooms.mjs').then((m) => m.build({ R, D, shops, room, problems }));
+// Exhibits aren't part of the site. If there are any on this computer, they are made ready beside it.
+if (LOCAL) { const x = await (await import('./exhibits.mjs')).ready(); problems.push(...x.problems); if (x.list.length) console.log(`  exhibits, only here: ${x.list.join(', ')}`); }
 if (problems.length) { console.error('Problems in public/:\n' + problems.map((p) => '  - ' + p).join('\n')); process.exit(1); }
 
 for (const f of walk(D())) if (!FAST && /\.(wasm|js|html|css|json|pck|svg)$/.test(f)) {

@@ -61,6 +61,7 @@
 	# Exhibits can be closed at any moment: a file in /state/closed with the exhibit's name closes it, for direct
 	# addresses too. They live outside the site's own folder, so this is the only way to them. Nothing of them is kept
 	# in any cache. If /state isn't there, all of them are closed.
+	# The folder itself isn't in the image: the server mounts it.
 	handle /exhibits/* {
 		header Cache-Control no-store
 		header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
@@ -79,6 +80,15 @@
 			respond @closed "Closed" 404
 			root * {$MALL_EXHIBITS:/srv-exhibits}
 			uri strip_prefix /exhibits
+			file_server
+		}
+		# Which exhibits there are. Without the folder there are none, and the gallery is the same without them.
+		handle /exhibits/list.json {
+			root * {$MALL_EXHIBITS:/srv-exhibits}
+			@none not file /list.json
+			header @none Content-Type application/json
+			respond @none "[]" 200
+			rewrite * /list.json
 			file_server
 		}
 		respond "Closed" 404
