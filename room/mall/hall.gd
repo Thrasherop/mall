@@ -32,7 +32,13 @@ func watch(p: Vector3, _here: bool) -> void: visible = absf(p.x) < HALF + 14.0
 func build(h: Node3D, d: Dictionary) -> void:
 	host = h; data = d; name = "Hall"
 	var low: Array = []; var high: Array = []
-	for s: Dictionary in d.get("shops", []): (high if int(s.get("floor", 1)) == 2 else low).append(s)
+	for pinned in [true, false]:         # shops with a unit of their own first; the others fill the gaps in order
+		for s: Dictionary in d.get("shops", []):
+			var list: Array = high if int(s.get("floor", 1)) == 2 else low; var at := int(s.get("unit", 0)) - 1
+			if (at >= 0) != pinned: continue
+			if at < 0: at = list.find({}); at = list.size() if at < 0 else at
+			while list.size() <= at: list.append({})
+			list[at] = s
 	for i in int(d.get("empty", 0)): low.append({})
 	while low.size() % 2: low.append({})
 	while high.size() < 2 or high.size() % 2: high.append({})

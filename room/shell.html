@@ -27,7 +27,6 @@ const GODOT_CONFIG = $GODOT_CONFIG;
   const base = new URL('../', location.href).href, hash = new URLSearchParams(location.hash.slice(1)), data = await (await fetch(base + 'mall.json')).json(), stations = {};
   // The games live under arcade/, on this same site. The mall works without them; their shops then stay shut.
   const arcade = base + 'arcade/'; try { Object.assign(stations, await (await fetch(arcade + 'stations.json')).json()); for (const s of Object.values(stations)) RoomStation(s, arcade); } catch (e) { console.warn('No arcade here:', e.message); }
-  data.rooms = {}; if (stations.orrery) data.rooms.observatory = { id: 'orrery', title: stations.orrery.title, text: stations.orrery.about.text, cover: stations.orrery.cover };
   let came = null; try { came = sessionStorage.getItem('mall:spot'); sessionStorage.removeItem('mall:spot'); } catch {}
   const plain = () => { try { localStorage.setItem('mall:view', 'list'); } catch {} location.href = base + 'list/'; };
   const room = await RoomPage({ config: GODOT_CONFIG, godot: '4.7.2', title: 'The Mall', data, stations, spot: hash.get('at') ?? came, music: { src: base + 'shared/mall.mp3', ...data.music },
@@ -36,7 +35,9 @@ const GODOT_CONFIG = $GODOT_CONFIG;
     menu: [{ label: 'Plain list of shops', act: plain }],
     go: (id) => { const s = data.shops.find((s) => s.id === id && !s.soon && s.url); if (!s) return; try { sessionStorage.setItem('mall:spot', id); } catch {} window.room.gone = id; location.href = s.url; },     // only addresses that came with the site
     inside: hash.get('in'), onReady: async (room) => {
-      for (const s of data.shops.filter((s) => s.room && !data.rooms[s.room] && s.room !== 'observatory' && !s.soon)) try { const r = await room.fetchRoom(s.id, `${base}${s.room}/`); room.onPack(s.id, r.path, JSON.stringify({ script: r.info.script, data: { ...r.data, base: `../${s.room}/`, open_front: true } })); } catch (e) { console.error(`The room for ${s.name} couldn't be loaded:`, e); } } });
+      const fetchShop = async (s) => { room.onLoading(s.id, 0); try { const r = await room.fetchRoom(s.id, `${base}${s.room}/`); room.onPack(s.id, r.path, JSON.stringify({ script: r.info.script, data: { ...r.data, base: `../${s.room}/`, open_front: true } })); } catch (e) { console.error(`The room for ${s.name} couldn't be loaded:`, e); room.onLoading(s.id, -1); } };
+      room.again = (id) => { const s = data.shops.find((s) => s.id === id); if (s) fetchShop(s); };      // someone pressed E at a door that didn't open
+      for (const s of data.shops.filter((s) => s.room && !s.soon)) await fetchShop(s); } });
   // Back from another website with this page still in memory: step out of that shop's door.
   addEventListener('pageshow', (e) => { if (e.persisted && room.gone) location.reload(); });
 })();

@@ -7,12 +7,12 @@ const ROOT = path.resolve(import.meta.dirname, '..'), R = (...p) => path.join(RO
 const FAST = process.argv.includes('--fast'), LOCAL = !process.argv.includes('--no-local');
 const json = (f) => JSON.parse(fs.readFileSync(f, 'utf8')), sha = (b) => createHash('sha256').update(b).digest('hex');
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
-const LOOKS = ['neon', 'space', 'books', 'blocks', 'gallery', 'plain'], problems = [], arg = (n) => { const i = process.argv.indexOf(n); return i < 0 ? null : path.resolve(process.argv[i + 1]); };
+const LOOKS = ['neon', 'books', 'blocks', 'gallery', 'plain'], problems = [], arg = (n) => { const i = process.argv.indexOf(n); return i < 0 ? null : path.resolve(process.argv[i + 1]); };
 // The finished arcade site, if it's at hand: the mall serves it under arcade/ and can then share its engine files.
 const ARCADE = arg('--arcade') ?? (LOCAL && fs.existsSync(R('../arcade/dist/room.json')) ? R('../arcade/dist') : null);
 
 const data = json(R('shops.json')), local = LOCAL && fs.existsSync(R('shops.local.json')) ? json(R('shops.local.json')) : {};
-const seen = new Set();
+const seen = new Set(), units = new Set();
 const shops = data.shops.map((s) => ({ ...s, ...local[s.id] })).map((s) => {
   const bad = (m) => problems.push(`${s.id ?? '(no id)'}: ${m}`);
   if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(s.id ?? '')) bad('"id" must be lowercase letters, digits and dashes');
@@ -21,16 +21,18 @@ const shops = data.shops.map((s) => ({ ...s, ...local[s.id] })).map((s) => {
   if ((s.sign ?? '').length > 16) bad('"sign" is too long to read from across the hall (16 letters at most)');
   if (!LOOKS.includes(s.look)) bad(`"look" must be one of ${LOOKS.join(', ')}`);
   if (!Array.isArray(s.colors) || s.colors.length !== 2 || !s.colors.every((c) => /^#[0-9a-f]{6}$/i.test(c))) bad('"colors" must be two colours like "#2a1259"');
+  if (s.unit != null && !(Number.isInteger(s.unit) && s.unit > 0 && s.unit <= 40)) bad('"unit" must be a whole number from 1');
+  if (s.unit && units.has(`${s.floor ?? 1}/${s.unit}`)) bad('another shop already has this unit'); if (s.unit) units.add(`${s.floor ?? 1}/${s.unit}`);
   if (s.floor != null && s.floor !== 1 && s.floor !== 2) bad('"floor" must be 1 or 2');
   // A shop is a room of the mall ("room"), another website ("url"), or not open yet ("soon").
   if (!s.soon && !s.room === !s.url) bad('needs either "room" or "url" (or "soon": true)');
-  if (s.room && !/^[a-z0-9-]+$/.test(s.room)) bad('"room" must be a folder name on this site, or "observatory"');
+  if (s.room && !/^[a-z0-9-]+$/.test(s.room)) bad('"room" must be a folder name on this site');
   if (s.room && !/^[a-z0-9/-]+\/$/.test(s.list ?? '')) bad('a room needs "list": where the plain menu leads, such as "arcade/list/"');
   // Only https, so a typo can't turn a door into a script or an unprotected page. Local overrides may use this computer.
   let u = null; if (s.url) try { u = new URL(s.url); } catch { bad('"url" is not a full address'); }
   if (u && u.protocol !== 'https:' && !(local[s.id]?.url && /^(localhost|127\.0\.0\.1)$/.test(u.hostname))) bad('"url" must start with https://');
   if (u && (u.username || u.password)) bad('"url" must not contain a user name or password');
-  return { id: s.id, name: s.name, sign: s.sign, tagline: s.tagline, look: s.look, colors: s.colors, floor: s.floor ?? 1, room: s.room ?? '', list: s.list ?? '', url: u?.href ?? '', host: u?.host ?? '', signin: !!s.signin, soon: !!s.soon };
+  return { id: s.id, name: s.name, sign: s.sign, tagline: s.tagline, look: s.look, colors: s.colors, floor: s.floor ?? 1, unit: s.unit ?? 0, room: s.room ?? '', list: s.list ?? '', url: u?.href ?? '', host: u?.host ?? '', signin: !!s.signin, soon: !!s.soon };
 });
 const empty = Number.isInteger(data.emptyUnits) ? data.emptyUnits : 0;
 if (problems.length) { console.error('Problems in shops.json:\n' + problems.map((p) => '  - ' + p).join('\n')); process.exit(1); }

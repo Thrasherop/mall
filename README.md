@@ -1,6 +1,6 @@
 # The Mall
 
-A small 3D mall for `mall.thrasherop.dev`. Two floors, with escalators and a lift. You walk straight into the arcade and the observatory; shops that need an account lead to their own site. There's also a plain menu for phones and slow computers.
+A small 3D mall for `mall.thrasherop.dev`. Two floors, with escalators and a lift. You walk straight into the arcade; shops that need an account lead to their own site. There's also a plain menu for phones and slow computers.
 
 - **Shops:** all of them come from [shops.json](shops.json). Adding one is one entry: [docs/ADD-A-SHOP.md](docs/ADD-A-SHOP.md)
 - **Putting it online:** [docs/DEPLOY.md](docs/DEPLOY.md)

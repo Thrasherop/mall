@@ -2,17 +2,12 @@ extends "res://kit/host.gd"
 ## The mall: its hall, and the rooms behind its shops. Rooms from other sites arrive as packs while you walk.
 
 const Hall := preload("res://mall/hall.gd")
-## Rooms that belong to the mall itself, by the name used in shops.json. Any other name is a folder on this site with a room.json.
-const ROOMS := {"observatory": preload("res://mall/observatory.gd")}
 var hall: Node3D
 
 func start() -> void:
 	note = ""
 	hall = Hall.new(); add_zone(hall, Transform3D.IDENTITY, data)
 	home_spot = Transform3D(Basis.IDENTITY, Vector3(0, 0.05, 4.3)); walker.place(home_spot.origin, 0.0)
-	for id: String in hall.fronts:
-		var f: Node3D = hall.fronts[id]
-		if f.kind == "room" and ROOMS.has(f.shop.room) and data.rooms.has(f.shop.room): add_zone(ROOMS[f.shop.room].new(), f.room_at(), data.rooms[f.shop.room]); f.open_up()
 	if js and hall.fronts.has(str(js.inside)): go_inside(str(js.inside))
 	if js and str(js.spot) != "": outside(str(js.spot))
 
@@ -35,6 +30,8 @@ func pack_arrived(id: String, path: String, text: String) -> void:
 	var script: Variant = load(str(d.script)); if not script is GDScript: return
 	add_zone(script.new(), f.room_at(), d.data); f.open_up()
 	if js and str(js.inside) == id: go_inside(id)
+
+func pack_loading(id: String, part: float) -> void: var f: Node3D = hall.fronts.get(id); if f: f.waiting(part)
 
 func _on_test(a: Array) -> void:
 	if a.size() == 2 and str(a[0]) == "outside": outside(str(a[1])); a = []

@@ -4,10 +4,8 @@
   "shops": [
     { "id": "arcade", "name": "The Arcade", "sign": "ARCADE", "tagline": "Browser games, and the same game made by different AI models.",
       "look": "neon", "colors": ["#2a1259", "#ff4fd8"], "room": "arcade", "list": "arcade/list/" },
-    { "id": "orrery", "name": "Orrery", "sign": "ORRERY", "tagline": "A working model of the solar system. Add planets and watch gravity respond.",
-      "look": "space", "colors": ["#0f1f44", "#ffb13d"], "room": "observatory", "list": "arcade/play/orrery/" },
     { "id": "library", "name": "The Library", "sign": "Library", "tagline": "Documents and videos on shelves. For people with an account.",
-      "look": "books", "colors": ["#4a2616", "#e8c27a"], "url": "https://thrasherop.dev/index.php/apps/library/", "signin": true, "soon": true },
+      "look": "books", "colors": ["#4a2616", "#e8c27a"], "unit": 3, "url": "https://thrasherop.dev/index.php/apps/library/", "signin": true, "soon": true },
     { "id": "worlds", "name": "Block Worlds", "sign": "BLOCK WORLDS", "tagline": "Minecraft worlds to download and explore.",
       "look": "blocks", "colors": ["#3b6b3a", "#c9a06a"], "floor": 2, "soon": true },
     { "id": "gallery", "name": "The Gallery", "sign": "GALLERY", "tagline": "A photo gallery, for people with an account.",
