@@ -3,12 +3,13 @@ extends "res://kit/host.gd"
 
 const Hall := preload("res://mall/hall.gd")
 var hall: Node3D
+var sent_to := ""                    # the shop named in the address, until its room is there
 
 func start() -> void:
 	note = ""
 	hall = Hall.new(); add_zone(hall, Transform3D.IDENTITY, data)
 	home_spot = Transform3D(Basis.IDENTITY, Vector3(0, 0.05, 4.3)); walker.place(home_spot.origin, 0.0)
-	if js and hall.fronts.has(str(js.inside)): go_inside(str(js.inside))
+	if js and hall.fronts.has(str(js.inside)) and hall.fronts[str(js.inside)].kind == "room": sent_to = str(js.inside); note = "Opening %s…" % hall.fronts[sent_to].shop.name
 	if js and str(js.spot) != "": outside(str(js.spot))
 
 func go_inside(id: String) -> void:
@@ -29,9 +30,18 @@ func pack_arrived(id: String, path: String, text: String) -> void:
 	if f == null or f.shut == null or not d is Dictionary or not ProjectSettings.load_resource_pack(path, false): return
 	var script: Variant = load(str(d.script)); if not script is GDScript: return
 	var zone: Node3D = script.new(); add_zone(zone, f.room_at(), d.data); f.open_up(zone)
-	if js and str(js.inside) == id: go_inside(id)
+	if id == sent_to: _arrive()
 
-func pack_loading(id: String, part: float) -> void: var f: Node3D = hall.fronts.get(id); if f: f.waiting(part)
+func pack_loading(id: String, part: float) -> void:
+	var f: Node3D = hall.fronts.get(id)
+	if f: f.waiting(part)
+	if part < 0.0 and id == sent_to: sent_to = ""; note = ""; say()
+
+## The room someone was sent to has come. Whoever has already walked off by themselves is left alone.
+func _arrive() -> void:
+	var id := sent_to; sent_to = ""; note = ""; var p := walker.global_position - home_spot.origin
+	if Vector2(p.x, p.z).length() < 0.4 and not busy: go_inside(id)
+	say()
 
 func _on_test(a: Array) -> void:
 	if a.size() == 2 and str(a[0]) == "outside": outside(str(a[1])); a = []

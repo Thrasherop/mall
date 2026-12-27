@@ -40,7 +40,8 @@ const GODOT_CONFIG = $GODOT_CONFIG;
       const fetchShop = async (s) => { room.onLoading(s.id, 0); try { const r = await room.fetchRoom(s.id, `${base}${s.room}/`); room.onPack(s.id, r.path, JSON.stringify({ script: r.info.script, data: { ...r.data, base: `../${s.room}/`, open_front: true } })); } catch (e) { console.error(`The room for ${s.name} couldn't be loaded:`, e); room.onLoading(s.id, -1); } };
       room.world = (id) => Worlds.take(id, kit3d()); room.worldName = () => Worlds.rename(kit3d()); room.worldHelp = () => Worlds.help(kit3d());
       room.again = (id) => { const s = data.shops.find((s) => s.id === id); if (s) fetchShop(s); };      // someone pressed E at a door that didn't open
-      for (const s of data.shops.filter((s) => s.room && !s.soon)) await fetchShop(s); } });
+      const first = hash.get('in');      // the shop someone was sent to comes before the others
+      for (const s of data.shops.filter((s) => s.room && !s.soon).sort((a, b) => (b.id === first) - (a.id === first))) await fetchShop(s); } });
   // Back from another website with this page still in memory: step out of that shop's door.
   addEventListener('pageshow', (e) => { if (e.persisted && room.gone) location.reload(); });
 })();
