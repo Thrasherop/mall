@@ -6,7 +6,9 @@
 <script>
 // Computers that can handle it start in the 3D hall; phones, slow machines and anyone who chose it get the plain menu.
 // ?from=<shop id> puts you outside that shop: other sites use it for their way back.
-const from = new URLSearchParams(location.search).get('from') ?? '', at = /^[a-z0-9-]{1,41}$/.test(from) ? '#at=' + from : '';
+// ?in=<shop id> starts inside a shop that is a room of the mall: arcade.thrasherop.dev leads to ?in=arcade.
+const q = new URLSearchParams(location.search), ok = (v) => /^[a-z0-9-]{1,41}$/.test(v ?? ''), from = q.get('from'), inside = q.get('in');
+const at = ok(inside) ? '#in=' + inside : ok(from) ? '#at=' + from : '';
 const want = localStorage.getItem('mall:view');
 const small = matchMedia('(pointer:coarse)').matches || innerWidth < 800;
 const weak = (navigator.deviceMemory && navigator.deviceMemory < 4) || navigator.connection?.saveData || matchMedia('(prefers-reduced-motion:reduce)').matches;

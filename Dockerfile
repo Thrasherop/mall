@@ -1,6 +1,8 @@
 # syntax=docker/dockerfile:1
 # 1. Export the 3D hall.  2. Assemble and compress the site.  3. Serve it with Caddy.
 
+ARG ARCADE=ghcr.io/thrasherop/arcade:latest
+
 FROM node:22-bookworm-slim AS room
 ARG GODOT_VERSION=4.7.2
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl unzip && rm -rf /var/lib/apt/lists/*
@@ -18,14 +20,19 @@ COPY room ./room
 COPY tools/build-room.sh ./tools/
 RUN sh tools/build-room.sh
 
+FROM ${ARCADE} AS arcade
+
 FROM node:22-bookworm-slim AS site
 WORKDIR /src
 COPY . .
 COPY --from=room /src/room/build ./room/build
-RUN node tools/build.mjs --no-local
+# The games: the finished site out of the arcade's own image. Give another one with --build-arg ARCADE=...
+COPY --from=arcade /srv /arcade
+RUN node tools/build.mjs --no-local --arcade /arcade
 
 FROM caddy:2-alpine
 COPY Caddyfile /etc/caddy/Caddyfile
 COPY --from=site /src/dist /srv
+COPY --from=arcade /srv /srv-arcade
 EXPOSE 80
 HEALTHCHECK CMD wget -qO- http://127.0.0.1/healthz || exit 1

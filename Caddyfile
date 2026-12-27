@@ -1,5 +1,5 @@
 # Plain HTTP inside the container. The reverse proxy in front handles HTTPS.
-# MALL_BIND, MALL_PORT and MALL_ROOT are only set when running without Docker.
+# MALL_BIND, MALL_PORT, MALL_ROOT and MALL_ARCADE are only set when running without Docker.
 {
 	admin off
 	auto_https off
@@ -7,28 +7,44 @@
 
 :{$MALL_PORT:80} {
 	bind {$MALL_BIND:0.0.0.0}
-	root * {$MALL_ROOT:/srv}
 
-	respond /healthz "ok" 200
+	handle /healthz {
+		respond "ok" 200
+	}
 
-	@engine path /engine/*
+	# Engine folders are named after their contents, so they can be cached for good. Everything else is checked first.
+	@engine path /engine/* /arcade/engine/*
 	header @engine Cache-Control "public, max-age=31536000, immutable"
-	@rest not path /engine/*
+	@rest not path /engine/* /arcade/engine/*
 	header @rest Cache-Control "no-cache"
-
-	# The mall only needs itself. Nothing may frame it, so nobody can lay a fake door over a real one.
 	header {
-		Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 		X-Content-Type-Options nosniff
-		Referrer-Policy strict-origin
-		Cross-Origin-Opener-Policy same-origin
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 		-Server
 	}
-
 	encode zstd gzip
-	file_server {
-		precompressed br gzip
+
+	# The games: scripts from many places. They may only talk to this site, and only this site may frame them.
+	redir /arcade /arcade/
+	handle_path /arcade/* {
+		root * {$MALL_ARCADE:/srv-arcade}
+		header Content-Security-Policy "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+		header Referrer-Policy same-origin
+		@hidden path */Dockerfile */.*
+		respond @hidden 404
+		file_server {
+			precompressed br gzip
+		}
+	}
+
+	# The mall itself needs much less. Nobody may frame it, so nobody can lay a fake door over a real one.
+	handle {
+		root * {$MALL_ROOT:/srv}
+		header Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		header Referrer-Policy strict-origin
+		file_server {
+			precompressed br gzip
+		}
 	}
 	log
 }

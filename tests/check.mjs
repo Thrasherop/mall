@@ -1,48 +1,66 @@
 #!/usr/bin/env node
-// Opens the mall in a headless browser, walks into every open shop and checks where the door leads.
+// Opens the mall in a headless browser and tries everything a visitor would. Needs the arcade under /arcade/.
 //   npm install && node tests/check.mjs [http://localhost:8130]
-// No shop is really visited: each shop's address is answered by a stand-in page here. Screenshots go to tests/shots/.
+// The cursor has its own test in the room kit (tests/cursor.mjs). Screenshots go to tests/shots/.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import puppeteer, { KnownDevices } from 'puppeteer-core';
 const base = process.argv[2] ?? 'http://localhost:8130', exe = process.env.CHROME ?? (process.platform === 'win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : '/usr/bin/google-chrome');
 const shots = path.join(import.meta.dirname, 'shots'); fs.mkdirSync(shots, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); let failed = 0;
-const say = (ok, name, extra = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${extra ? '  ' + extra : ''}`); };
+const say = (ok, name, extra = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${extra !== '' ? '  ' + extra : ''}`); };
 const head = (p, h = {}) => fetch(base + p, { headers: h, redirect: 'manual' });
 const data = await (await head('/mall.json')).json(), page = await (await head('/room/')).text();
-say((await head('/healthz')).status === 200, 'health check');
-say((await head('/nothing.js')).status === 404, 'missing file is a 404');
-const w = await head('/engine/' + /engine\/([0-9a-f]+)\//.exec(page)[1] + '/godot.wasm', { 'Accept-Encoding': 'br' });
-say(w.headers.get('content-encoding') === 'br' && /immutable/.test(w.headers.get('cache-control')), 'engine is compressed and cached for good', `${(+w.headers.get('content-length') / 1e6).toFixed(1)} MB`);
-const csp = (await head('/room/')).headers.get('content-security-policy') ?? ''; say(/frame-ancestors 'none'/.test(csp) && !/'unsafe-eval'/.test(csp), 'page rules are tight');
-say(data.shops.every((s) => /^https:/.test(s.url) || /^http:\/\/localhost/.test(s.url)), 'every address is https');
+say((await head('/healthz')).status === 200, 'health check'); say((await head('/nothing.js')).status === 404 && (await head('/arcade/nothing.js')).status === 404, 'missing files are 404s');
+const engine = new URL(/"executable":"([^"]+)"/.exec(page)[1] + '.wasm', base + '/room/').pathname, w = await head(engine, { 'Accept-Encoding': 'br' });
+say(w.headers.get('content-encoding') === 'br' && /immutable/.test(w.headers.get('cache-control')), 'engine is compressed and cached for good', `${(+w.headers.get('content-length') / 1e6).toFixed(1)} MB`); say(engine.startsWith('/arcade/'), 'the mall and the games share one engine', engine);
+const csp = (await head('/room/')).headers.get('content-security-policy') ?? '', games = (await head('/arcade/play/orrery/')).headers.get('content-security-policy') ?? '';
+say(/frame-ancestors 'none'/.test(csp) && !/'unsafe-eval'/.test(csp), "the mall's own page rules are tight"); say(/connect-src 'self'/.test(games) && /frame-ancestors 'self'/.test(games), 'games may only talk to this site'); say(data.shops.every((s) => !s.url || /^https:/.test(s.url)), 'every outside address is https');
 
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'mall-check-'));
-const b = await puppeteer.launch({ executablePath: exe, headless: true, userDataDir: profile, protocolTimeout: 180000, defaultViewport: { width: 1280, height: 720 },
-  args: ['--enable-gpu', '--ignore-gpu-blocklist', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), '--mute-audio', '--no-first-run'] });
-const errors = []; let visited = null;
-const open = async (url, device) => {
-  const p = await b.newPage(); if (device) await p.emulate(KnownDevices[device]); await p.setRequestInterception(true);
-  p.on('request', (r) => { if (r.url().startsWith(base) || /^(data|blob):/.test(r.url())) return r.continue(); if (r.isNavigationRequest()) { visited = r.url(); return r.respond({ contentType: 'text/html', body: '<h1>stand-in shop</h1>' }); } if (r.url().endsWith('/favicon.ico')) return r.respond({ status: 204 }); errors.push('asked another site for ' + r.url()); r.abort(); });
-  p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  await p.goto(base + url); return p;
-};
-const room = async (p) => { await p.waitForFunction(() => window.mall?.started, { timeout: 60000 }); await sleep(800); };
-let p = await open('/'); await sleep(300); say(p.url().endsWith('/room/'), 'a computer starts in the 3D hall'); await room(p); await p.screenshot({ path: path.join(shots, 'hall.png') });
-const fps = await p.evaluate(() => new Promise((r) => { let n = 0; const t = performance.now(); (function k() { n++; performance.now() - t < 2000 ? requestAnimationFrame(k) : r(n / 2); })(); })); say(fps > 25, 'the hall runs smoothly', `${fps.toFixed(0)} fps`);
-for (const s of data.shops) {
-  visited = null; await p.evaluate((id) => mall.onGoto(id, 1.6), s.id); await sleep(300); await p.screenshot({ path: path.join(shots, `front-${s.id}.png`) });
-  await p.keyboard.down('KeyW'); await sleep(2300); await p.keyboard.up('KeyW').catch(() => {}); await sleep(900);
-  if (s.soon) { say(visited === null, `${s.id}: closed, so walking at it goes nowhere`); await p.keyboard.press('KeyE'); await sleep(1200); say(visited === null, `${s.id}: E goes nowhere either`); continue; }
-  say(visited === s.url, `${s.id}: walking in opens ${s.host}`, visited === s.url ? '' : `went to ${visited}`);
-  visited = null; await p.goBack(); await room(p); await sleep(1500); say(visited === null && /\/room\//.test(p.url()), `${s.id}: Back returns to the hall and stays there`);
-}
-await p.close();
-const first = data.shops.find((s) => !s.soon);
-p = await open(`/?from=${first.id}`); await sleep(300); say(p.url().endsWith(`/room/#at=${first.id}`), "coming from a shop starts outside its door"); await room(p); await p.screenshot({ path: path.join(shots, 'from-shop.png') }); await p.close();
-p = await open('/?from=%3Cscript%3E'); await sleep(300); say(!/script/.test(p.url()), 'a made-up ?from= is ignored'); await p.close();
-p = await open('/', 'Pixel 5'); await sleep(600);
-say(p.url().endsWith('/list/'), 'a phone starts at the plain menu'); say(await p.evaluate((n) => document.querySelectorAll('.shop').length === n && document.documentElement.scrollWidth <= innerWidth, data.shops.length), 'the menu shows every shop and fits'); await p.screenshot({ path: path.join(shots, 'phone-menu.png') });
-say(await p.evaluate((l) => l.filter((s) => s.soon).every((s) => !document.getElementById(`s-${s.id}`).href), data.shops), "shops that aren't open have no link"); await p.close();
-const real = errors.filter((e) => !/favicon/.test(e)); say(!real.length, 'no errors, and nothing loaded from other sites', real.slice(0, 3).join('; '));
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'mall-check-')); const b = await puppeteer.launch({ executablePath: exe, headless: true, userDataDir: profile, protocolTimeout: 180000, defaultViewport: { width: 1280, height: 720 }, args: ['--enable-gpu', '--ignore-gpu-blocklist', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), '--mute-audio', '--no-first-run'] });
+const errors = [], outside = []; let visited = null, loads = 0;
+const FAKE = { broken: '<!doctype html><title>x</title><script>throw new Error("no such level")</script>', empty: '', slow: '<!doctype html><title>x</title><canvas width=10 height=10></canvas><script>const s=async()=>{for(let i=0;i<=10;i++){roomkit.progress(i/10,"Building the level");await new Promise(r=>setTimeout(r,150))}roomkit.ready()};s()</script>', plain: '<!doctype html><title>x</title><h1 id=hi>Just a page</h1>' };
+const open = async (url, device) => { const p = await b.newPage(); if (device) await p.emulate(KnownDevices[device]); await p.setRequestInterception(true); let first = true;
+  p.on('request', (r) => { const u = r.url(), fake = /\/arcade\/play\/zz-(\w+)\//.exec(u); if (fake) return r.respond({ contentType: 'text/html', body: FAKE[fake[1]].replace('<title>', '<head><script src="../../kit/game.js" data-game="zz"></script><title>') }); if (u.startsWith(base) || /^(data|blob):/.test(u)) return r.continue(); if (r.isNavigationRequest()) { visited = u; return r.respond({ contentType: 'text/html', body: '<h1>another site</h1>' }); } if (u.endsWith('/favicon.ico')) return r.respond({ status: 204 }); outside.push(u); r.abort(); });
+  p.on('framenavigated', (f) => { if (f === p.mainFrame()) loads++; }); p.on('pageerror', (e) => { if (!/no such level/.test(e.message)) errors.push(e.message); }); p.on('console', (m) => { if (/SCRIPT ERROR|Parse Error|Refused to|violates the following/.test(m.text())) errors.push(m.text().slice(0, 200)); });
+  await p.goto(base + url); return p; };
+const ready = async (p) => { await p.waitForFunction(() => window.room?.started, { timeout: 70000 }); await p.waitForFunction(() => room.ask('gnomon') && room.ask().target !== '' || !room.stations.gnomon, { timeout: 15000, polling: 300 }).catch(() => {}); await p.evaluate(() => room.onHome()); await sleep(900); };
+const ask = (p, ...a) => p.evaluate((a) => room.ask(...a), a), hold = async (p, k, ms) => { await p.keyboard.down(k); await sleep(ms); await p.keyboard.up(k); }, shot = (p, n) => p.screenshot({ path: path.join(shots, n + '.png') });
+
+let p = await open('/'); await sleep(300); say(p.url().endsWith('/room/'), 'a computer starts in the 3D mall'); await p.waitForFunction(() => window.room?.started, { timeout: 70000 }); await sleep(600);
+say(await p.evaluate(() => !room.kit.sound.ctx), 'no sound before you touch anything'); await ready(p); await shot(p, '1-hall');
+const fps = () => p.evaluate(() => new Promise((r) => { let n = 0; const t = performance.now(); (function k() { n++; performance.now() - t < 2000 ? requestAnimationFrame(k) : r(n / 2); })(); })); let f = await fps(); say(f > 25, 'the hall runs smoothly', `${f.toFixed(0)} fps`);
+await p.mouse.click(500, 320); await sleep(2200); say(await p.evaluate(() => room.kit.sound.playing && room.kit.sound.ctx.state === 'running' && room.kit.sound.gain.gain.value > 0.05 && room.kit.sound.gain.gain.value < 0.3), 'soft music starts with the first click', `level ${(await p.evaluate(() => room.kit.sound.gain.gain.value)).toFixed(2)}`);
+let a = await ask(p); loads = 0; await hold(p, 'Space', 60); let top = 0; for (let i = 0; i < 10; i++) { await sleep(60); top = Math.max(top, (await ask(p)).y - a.y); } await sleep(500); say(top > 0.6 && (await ask(p)).floor, 'Space jumps', `${top.toFixed(2)} m`);
+
+// shops
+await ask(p, 'shop:arcade', 3); await sleep(500); await p.mouse.click(500, 320); await sleep(700); say((await ask(p)).zone === 'Hall' && (await ask(p)).mode === 'look', "clicking at a shop doesn't enter it"); await hold(p, 'KeyW', 2600); await sleep(300); say((await ask(p)).zone === 'Arcade', 'walking through the arcade door leads into the arcade'); await shot(p, '2-arcade'); f = await fps(); say(f > 25, 'and it runs smoothly', `${f.toFixed(0)} fps`);
+say(await p.evaluate(() => [...document.querySelectorAll('.rk-corner button')].some((x) => x.offsetParent && /mall/.test(x.textContent))), '“Back to the mall” is in the corner there'); await hold(p, 'KeyS', 3200); await sleep(300); say((await ask(p)).zone === 'Hall', 'walking back out leads to the hall');
+await ask(p, 'shop:orrery', 3); await sleep(500); await p.keyboard.press('KeyE'); await sleep(1200); say((await ask(p)).zone === 'Observatory', 'E goes into a shop too');
+await ask(p, 'orrery', 2.6); await sleep(500); await p.keyboard.press('KeyE'); await sleep(1300); say(await p.evaluate(() => !!document.querySelector('.rk-load') && /\w/.test(document.querySelector('.rk-load p').textContent) && !!document.querySelector('.rk-spin')), 'the loading screen names the game and says what it is doing', await p.evaluate(() => document.querySelector('.rk-load')?.innerText.replace(/\s+/g, ' '))); await shot(p, '3-loading'); await p.waitForFunction(() => room.kit.running, { timeout: 90000 }); await sleep(2200); say(await p.evaluate(() => room.kit.sound.gain.gain.value < 0.01), 'the music has faded out for the game');
+await p.evaluate(() => [...document.querySelectorAll('.rk-bar button')].find((x) => /mall/.test(x.textContent)).click()); await sleep(2600); say((await ask(p)).zone === 'Hall' && !(await p.evaluate(() => room.kit.running)), '“Back to the mall” from inside a game'); say(await p.evaluate(() => room.kit.sound.gain.gain.value > 0.03), 'and the music is back');
+for (const s of data.shops.filter((s) => s.soon)) { visited = null; await ask(p, 'shop:' + s.id, 2); await sleep(300); await hold(p, 'KeyW', 1500); await p.keyboard.press('KeyE'); await sleep(900); say(visited === null && (await ask(p)).zone === 'Hall' && Math.abs((await ask(p)).x) < 7.1, `${s.id}: closed, by walking and by E`); }
+say(loads === 0, 'all of that without loading a page');
+
+// two floors
+const rows = Math.max(2, Math.ceil(Math.max(data.shops.filter((s) => s.floor === 1).length + data.empty, 2) / 2)), front = -2 - 8 * rows - 16 + 5, foot = front + 11.4;
+await ask(p, 0.75, 0.1, foot + 0.7, 0); await hold(p, 'KeyW', 420); await sleep(3000); a = await ask(p); say(a.y > 0.4 && a.y < 4.5, 'the escalator carries you by itself', `at ${a.y.toFixed(1)} m`); await p.keyboard.press('Space'); await sleep(700); say((await ask(p)).y > a.y, 'jumping on it is fine'); await hold(p, 'KeyW', 2600); await sleep(300); a = await ask(p); say(a.y > 4.5 && a.floor, 'and you step off upstairs', `${a.y.toFixed(2)} m`);
+await ask(p, -0.75, 4.7, front - 0.7, Math.PI); await hold(p, 'KeyW', 500); await sleep(13500); a = await ask(p); say(a.y < 0.1 && a.floor, 'the other one brings you down');
+await ask(p, 2.8, 0.1, front + 2.9, 0); await hold(p, 'KeyW', 620); await sleep(200); say((await ask(p)).verb === 'go up', 'the lift offers to go up'); await p.keyboard.press('KeyE'); await sleep(6200); a = await ask(p); say(Math.abs(a.y - 4.6) < 0.05, 'and does', `${a.y.toFixed(2)} m`); await hold(p, 'KeyW', 800); a = await ask(p); say(a.z < front - 0.2 && a.y > 4.5, 'you walk out on the upper floor'); await ask(p, 2.8, 0.1, front + 2.9, 0); await sleep(600); say((await ask(p)).verb === 'call it', 'from below it can be called back'); await p.keyboard.press('KeyE'); await sleep(6200); await hold(p, 'KeyW', 700); say((await ask(p)).verb === 'go up', 'and it comes');
+for (const s of data.shops.filter((s) => s.floor === 2)) { await ask(p, 'shop:' + s.id, 2.6); await sleep(400); say((await ask(p)).y > 4.5 && (await ask(p)).target === s.name, `${s.id} is upstairs`); await shot(p, 'front-' + s.id); }
+
+// games that go wrong, and games that know nothing about the kit
+const fake = async (k) => { await p.evaluate((k) => { room.kit.prepare({ id: 'zz', title: 'Test game', url: new URL('../arcade/play/zz-' + k + '/', location.href).href }); room.kit.open(room.kit.station, { x: 0.15, y: 0.1, w: 0.7, h: 0.7 }); }, k); }; const text = () => p.evaluate(() => document.querySelector('.rk-load')?.innerText.replace(/\s+/g, ' ') ?? '');
+await ask(p, 0, 0.1, 3, 0); await fake('broken'); await sleep(1500); say(/didn't start.*no such level/i.test(await text()) && /Go back.*Try again/.test(await text()), 'a game that crashes at the start says so', await text()); await shot(p, '4-failed'); await p.evaluate(() => room.kit.leave()); await sleep(500);
+await fake('empty'); await sleep(1800); say(/didn't start/.test(await text()), 'so does an empty page'); await p.evaluate(() => room.kit.leave()); await sleep(500); await fake('slow'); await sleep(900); say(/Building the level \d+%/.test(await text()), "a game's own progress shows", await text()); await p.waitForFunction(() => room.kit.running, { timeout: 8000 }); await p.evaluate(() => room.kit.leave()); await sleep(800);
+await fake('plain'); await p.waitForFunction(() => room.kit.running, { timeout: 8000 }).then(() => say(true, 'a page that knows nothing about the kit opens too'), () => say(false, 'a page that knows nothing about the kit opens too')); await p.evaluate(() => room.kit.leave()); await sleep(900);
+
+// sound is remembered
+await p.evaluate(() => [...document.querySelectorAll('.rk-corner button')].find((x) => /Music/.test(x.textContent)).click()); await sleep(1500); say(await p.evaluate(() => room.kit.sound.gain.gain.value < 0.02 && /off/.test([...document.querySelectorAll('.rk-corner button')].find((x) => /Music/.test(x.textContent)).textContent)), 'one button turns the music off'); await p.reload(); await p.waitForFunction(() => window.room?.started, { timeout: 60000 }); await sleep(500); say(await p.evaluate(() => room.kit.sound.muted), 'and it stays off next time'); await p.evaluate(() => room.kit.sound.set('muted', false)); await p.close();
+
+p = await open('/?in=arcade'); await p.waitForFunction(() => window.room?.started && room.ask().zone === 'Arcade', { timeout: 60000, polling: 300 }).then(() => say(true, 'the arcade’s own address starts inside the arcade'), () => say(false, 'the arcade’s own address starts inside the arcade')); await p.close();
+p = await open('/?from=library'); await p.waitForFunction(() => window.room?.started, { timeout: 60000 }); a = await ask(p); say(a.x < -4 && a.zone === 'Hall', 'coming back from another site starts outside that shop'); await p.close(); p = await open('/?from=%3Cscript%3E'); await sleep(300); say(!/script/.test(p.url()), 'a made-up address is ignored'); await p.close();
+p = await open('/', 'Pixel 5'); await sleep(700); say(p.url().endsWith('/list/'), 'a phone starts at the plain menu'); say(await p.evaluate((n) => document.querySelectorAll('.shop').length === n && document.documentElement.scrollWidth <= innerWidth, data.shops.length), 'the menu shows every shop and fits'); await shot(p, 'phone-menu'); say(await p.evaluate((l) => l.every((s) => !!document.getElementById(`s-${s.id}`).href === !s.soon), data.shops), "only open shops have links");
+await p.goto(base + '/room/'); await p.waitForFunction(() => window.room?.started, { timeout: 60000 }); await sleep(2500); const s0 = await ask(p), r = await p.evaluate(() => { const r = document.querySelector('.rk-stick').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); const t = await p.touchscreen.touchStart(...r); await t.move(r[0], r[1] - 40); await sleep(1200); await t.end(); a = await ask(p); say(s0.z - a.z > 1.5, 'on a phone the stick walks', `${(s0.z - a.z).toFixed(1)} m`);
+const d = await p.touchscreen.touchStart(300, 300); await d.move(200, 300); await sleep(200); await d.end(); say(Math.abs((await ask(p)).yaw - a.yaw) > 0.2, 'dragging looks around'); await ask(p, 'shop:arcade', 3); await sleep(600); const label = await p.evaluate(() => document.querySelector('.rk-use').hidden ? '' : document.querySelector('.rk-use').textContent); await shot(p, 'phone-room'); await p.tap('.rk-use'); await sleep(1500); say((await ask(p)).zone === 'Arcade', `the “${label}” button goes in`); await p.close();
+const real = errors.filter((e) => !/favicon/.test(e)); say(!outside.length, 'nothing was loaded from any other site', outside.slice(0, 3).join(' ')); say(!real.length, 'no script errors, and no page rule was broken', [...new Set(real)].slice(0, 3).join(' | '));
 await b.close().catch(() => {}); try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); } catch {}
 console.log(failed ? `${failed} failed` : 'all good'); process.exit(failed ? 1 : 0);

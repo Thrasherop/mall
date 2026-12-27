@@ -1,24 +1,32 @@
 # Adding a shop
 
-Add one entry to `shops.json`:
+Add one entry to `shops.json`. There are three kinds:
 
 ```json
 { "id": "bakery", "name": "The Bakery", "sign": "BAKERY", "tagline": "One short sentence about it.",
-  "look": "plain", "colors": ["#0f7f86", "#f2b84b"], "url": "https://bakery.example.com/", "signin": false }
+  "look": "plain", "colors": ["#0f7f86", "#f2b84b"], "url": "https://bakery.example.com/" }
 ```
+
+- **Another website:** `url`. Walking in leaves the mall.
+- **A room of the mall:** `room` and `list` instead of `url`. You walk straight in, without a page load.
+- **Not open yet:** `"soon": true`. A grille and "Opening soon".
 
 | Field | Meaning |
 |---|---|
 | `id` | Lowercase letters, digits and dashes. Other sites use it for their way back, so don't change it later. |
 | `sign` | The lettering over the door, 16 letters at most |
-| `look` | `neon` (arcade), `space` (observatory), `books` (library) or `plain` (any shop) |
+| `look` | `neon`, `space`, `books` or `plain` downstairs; `blocks`, `gallery` or `plain` upstairs |
 | `colors` | The shop's main colour and its trim |
-| `url` | Where the door leads. It must start with `https://`. |
-| `signin` | `true` puts a "Sign-in needed" notice beside the door and says so in the menu |
-| `soon` | `true` closes the shop with a grille and "Opening soon". Remove it to open. |
+| `floor` | `1` (the default) or `2` |
+| `url` | Must start with `https://` |
+| `room` | A folder on this site that has a `room.json` (such as `arcade`), or a room built into the mall (`observatory`) |
+| `list` | For a room: where the plain menu leads |
+| `signin` | `true` puts a "Sign-in needed" notice beside the door |
 
-Shops fill the hall in order, left then right, and the hall grows by itself. `emptyUnits` is how many "Your shop here" units follow.
+Shops fill their floor in order, left then right, and the mall grows by itself. `emptyUnits` is how many "Your shop here" units follow downstairs.
 
 Then `node tools/build.mjs`. It stops with a clear message if something is wrong.
 
-**A way back:** the other site can link to `https://mall.thrasherop.dev/?from=bakery`. Visitors come out of that shop's door, or land on the plain menu if that's what they use.
+**A room needs a front that opens:** the part of its model that blocks the way must be a separate piece named `backdrop`. The arcade and observatory fronts have one; `front_books` and `upper_gallery` don't yet.
+
+**Ways back:** another site can link to `https://mall.thrasherop.dev/?from=bakery`: visitors come out of that shop's door. `?in=arcade` starts inside a room. On a phone, both lead to the plain menu.

@@ -1,12 +1,14 @@
 # The Mall
 
-A small 3D mall for `mall.thrasherop.dev`. Every shop is a door to a different website. There's also a plain menu for phones and slow computers.
+A small 3D mall for `mall.thrasherop.dev`. Two floors, with escalators and a lift. You walk straight into the arcade and the observatory; shops that need an account lead to their own site. There's also a plain menu for phones and slow computers.
 
 - **Shops:** all of them come from [shops.json](shops.json). Adding one is one entry: [docs/ADD-A-SHOP.md](docs/ADD-A-SHOP.md)
 - **Putting it online:** [docs/DEPLOY.md](docs/DEPLOY.md)
 - **The 3D models:** [docs/MODELS.md](docs/MODELS.md)
+- **Shops that aren't open yet:** [docs/COMING-SHOPS.md](docs/COMING-SHOPS.md)
+- **Cursor, menu, loading and way out:** the room kit, copied into `site/kit` and `room/kit`
 
-The mall holds no accounts, no data and nothing private. It's a static site that links elsewhere.
+The mall holds no accounts, no data and nothing private. It's a static site.
 
 ## Run it here
 
@@ -14,9 +16,9 @@ Needs Node 20 or newer, Caddy, and Godot 4.7.2 with web export templates (only w
 
 ```sh
 GODOT=/path/to/godot sh tools/build-room.sh      # exports the 3D hall
-node tools/build.mjs                             # assembles dist/
-MALL_BIND=127.0.0.1 MALL_PORT=8130 MALL_ROOT=dist caddy run --config Caddyfile
-npm install && node tests/check.mjs              # walks into every shop in a headless browser
+node tools/build.mjs                             # assembles dist/; finds the arcade in ../arcade/dist
+MALL_BIND=127.0.0.1 MALL_PORT=8130 MALL_ROOT=dist MALL_ARCADE=../arcade/dist caddy run --config Caddyfile
+npm install && node tests/check.mjs              # tries the whole mall in a headless browser
 ```
 
 With Docker: `docker build -t mall . && docker run --rm -p 8130:80 mall`
@@ -25,4 +27,4 @@ With Docker: `docker build -t mall . && docker run --rm -p 8130:80 mall`
 
 ## Credits
 
-3D models by GPT-6.3 Astra. Fonts: Monoton, Audiowide, Righteous and Cinzel Decorative, all under the SIL Open Font License (texts in `room/fonts`).
+3D models by GPT-6.3 Astra. The music is computed from sine waves and noise by `tools/make-music.mjs`, written for this mall; no recordings or samples are in it, and it may be used freely (CC0). Fonts: Monoton, Audiowide, Righteous and Cinzel Decorative, all under the SIL Open Font License (texts in `room/fonts`).

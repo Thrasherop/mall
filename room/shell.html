@@ -4,40 +4,41 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>The Mall</title>
 <link rel="stylesheet" href="../shared/style.css">
+<link rel="stylesheet" href="../kit/kit.css">
 <style>
+:root{--rk-a:#2d2438;--rk-b:#f2b84b;--rk-c:#2d2438}
 html,body{margin:0;height:100%;overflow:hidden;border:0;box-shadow:none;touch-action:none}
 #canvas{position:absolute;inset:0;display:block;outline:none}
-#plain{position:absolute;z-index:5;top:12px;right:12px;font:600 14px system-ui,sans-serif;color:#fffaf1;background:#2d2438e0;padding:8px 14px;border-radius:6px;text-decoration:none}
-#load{position:absolute;inset:0;z-index:8;display:grid;place-content:center;justify-items:center;gap:16px;background:var(--wall);text-align:center;padding:20px;transition:opacity .4s}
+#load{position:absolute;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;gap:16px;background:var(--wall);text-align:center;padding:20px;transition:opacity .4s}
 #load h1{font-size:64px}#load progress{width:260px;accent-color:var(--pink)}
 </style>
 $GODOT_HEAD_INCLUDE
 </head>
 <body>
-<canvas id="canvas" tabindex="0" aria-label="A 3D mall. The plain list of shops is linked at the top right."></canvas>
-<a id="plain" href="../list/">Plain menu</a>
-<div id="load" role="status"><h1>The Mall</h1><progress id="prog" max="1"></progress><div id="msg">Opening the doors…</div><a href="../list/">Use the plain menu instead</a></div>
+<canvas id="canvas" tabindex="0" aria-label="A 3D mall. The menu has a plain list of the shops."></canvas>
+<div id="load"><h1>The Mall</h1><progress max="1"></progress><div role="status">Opening the doors…</div><a href="../list/">Use the plain menu instead</a></div>
+<script src="../kit/live.js"></script>
 <script src="$GODOT_URL"></script>
+<script src="../kit/kit.js"></script>
+<script src="../kit/room.js"></script>
 <script>
 const GODOT_CONFIG = $GODOT_CONFIG;
-const $ = (id) => document.getElementById(id), canvas = $('canvas');
-$('plain').onclick = () => localStorage.setItem('mall:view', 'list');
-const mall = window.mall = {
-  data: null, text: '', touch: matchMedia('(pointer:coarse)').matches,
-  spot: new URLSearchParams(location.hash.slice(1)).get('at') ?? sessionStorage.getItem('mall:spot') ?? '',
-  ready() { sessionStorage.removeItem('mall:spot'); $('load').style.opacity = 0; setTimeout(() => $('load').hidden = true, 400); canvas.focus(); mall.started = performance.now(); },
-  // Only addresses that came with the site's own data file can be opened.
-  go(id) { const s = mall.data.shops.find((s) => s.id === id && !s.soon); if (!s) return; sessionStorage.setItem('mall:spot', id); mall.left = id; location.href = s.url; },
-};
-// Back from a shop with this page still in memory: step out of its door instead of standing in it.
-addEventListener('pageshow', (e) => { if (e.persisted && mall.left) { sessionStorage.removeItem('mall:spot'); mall.onReturn(mall.left); mall.left = null; canvas.focus(); } });
-const engine = new Engine(GODOT_CONFIG);
 (async () => {
-  try {
-    if (Engine.getMissingFeatures({ threads: false }).length) throw new Error("This browser can't show 3D pages.");
-    mall.text = await (await fetch('../mall.json')).text(); mall.data = JSON.parse(mall.text);
-    await engine.startGame({ onProgress: (a, b) => { if (b) $('prog').value = a / b; if (a && a === b) $('msg').textContent = 'Almost there…'; } });
-  } catch (e) { $('prog').hidden = true; $('msg').textContent = `The 3D mall couldn't start. ${e.message ?? e}`; console.error(e); }
+  const base = new URL('../', location.href).href, hash = new URLSearchParams(location.hash.slice(1)), data = await (await fetch(base + 'mall.json')).json(), stations = {};
+  // The games live under arcade/, on this same site. The mall works without them; their shops then stay shut.
+  const arcade = base + 'arcade/'; try { Object.assign(stations, await (await fetch(arcade + 'stations.json')).json()); for (const s of Object.values(stations)) RoomStation(s, arcade); } catch (e) { console.warn('No arcade here:', e.message); }
+  data.rooms = {}; if (stations.orrery) data.rooms.observatory = { id: 'orrery', title: stations.orrery.title, text: stations.orrery.about.text, cover: stations.orrery.cover };
+  let came = null; try { came = sessionStorage.getItem('mall:spot'); sessionStorage.removeItem('mall:spot'); } catch {}
+  const plain = () => { try { localStorage.setItem('mall:view', 'list'); } catch {} location.href = base + 'list/'; };
+  const room = await RoomPage({ config: GODOT_CONFIG, godot: '4.7.2', title: 'The Mall', data, stations, spot: hash.get('at') ?? came, music: { src: base + 'shared/mall.mp3', ...data.music },
+    home: { label: 'Back to the mall', zone: 'Hall', act: () => window.room.onHome() },
+    keys: [['W A S D', 'walk'], ['Space', 'jump'], ['E', 'go in, play, use the lift'], ['I', 'about a game'], ['F8', 'leave a game'], ['Esc', 'this menu, and your cursor']],
+    menu: [{ label: 'Plain list of shops', act: plain }],
+    go: (id) => { const s = data.shops.find((s) => s.id === id && !s.soon && s.url); if (!s) return; try { sessionStorage.setItem('mall:spot', id); } catch {} window.room.gone = id; location.href = s.url; },     // only addresses that came with the site
+    inside: hash.get('in'), onReady: async (room) => {
+      for (const s of data.shops.filter((s) => s.room && !data.rooms[s.room] && s.room !== 'observatory' && !s.soon)) try { const r = await room.fetchRoom(s.id, `${base}${s.room}/`); room.onPack(s.id, r.path, JSON.stringify({ script: r.info.script, data: { ...r.data, base: `../${s.room}/`, open_front: true } })); } catch (e) { console.error(`The room for ${s.name} couldn't be loaded:`, e); } } });
+  // Back from another website with this page still in memory: step out of that shop's door.
+  addEventListener('pageshow', (e) => { if (e.persisted && room.gone) location.reload(); });
 })();
 </script>
 </body>

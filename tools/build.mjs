@@ -7,7 +7,9 @@ const ROOT = path.resolve(import.meta.dirname, '..'), R = (...p) => path.join(RO
 const FAST = process.argv.includes('--fast'), LOCAL = !process.argv.includes('--no-local');
 const json = (f) => JSON.parse(fs.readFileSync(f, 'utf8')), sha = (b) => createHash('sha256').update(b).digest('hex');
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
-const LOOKS = ['neon', 'space', 'books', 'plain'], problems = [];
+const LOOKS = ['neon', 'space', 'books', 'blocks', 'gallery', 'plain'], problems = [], arg = (n) => { const i = process.argv.indexOf(n); return i < 0 ? null : path.resolve(process.argv[i + 1]); };
+// The finished arcade site, if it's at hand: the mall serves it under arcade/ and can then share its engine files.
+const ARCADE = arg('--arcade') ?? (LOCAL && fs.existsSync(R('../arcade/dist/room.json')) ? R('../arcade/dist') : null);
 
 const data = json(R('shops.json')), local = LOCAL && fs.existsSync(R('shops.local.json')) ? json(R('shops.local.json')) : {};
 const seen = new Set();
@@ -19,30 +21,37 @@ const shops = data.shops.map((s) => ({ ...s, ...local[s.id] })).map((s) => {
   if ((s.sign ?? '').length > 16) bad('"sign" is too long to read from across the hall (16 letters at most)');
   if (!LOOKS.includes(s.look)) bad(`"look" must be one of ${LOOKS.join(', ')}`);
   if (!Array.isArray(s.colors) || s.colors.length !== 2 || !s.colors.every((c) => /^#[0-9a-f]{6}$/i.test(c))) bad('"colors" must be two colours like "#2a1259"');
-  if (typeof s.signin !== 'boolean') bad('"signin" must be true or false');
+  if (s.floor != null && s.floor !== 1 && s.floor !== 2) bad('"floor" must be 1 or 2');
+  // A shop is a room of the mall ("room"), another website ("url"), or not open yet ("soon").
+  if (!s.soon && !s.room === !s.url) bad('needs either "room" or "url" (or "soon": true)');
+  if (s.room && !/^[a-z0-9-]+$/.test(s.room)) bad('"room" must be a folder name on this site, or "observatory"');
+  if (s.room && !/^[a-z0-9/-]+\/$/.test(s.list ?? '')) bad('a room needs "list": where the plain menu leads, such as "arcade/list/"');
   // Only https, so a typo can't turn a door into a script or an unprotected page. Local overrides may use this computer.
-  let u = null; try { u = new URL(s.url); } catch { bad('"url" is not a full address'); }
+  let u = null; if (s.url) try { u = new URL(s.url); } catch { bad('"url" is not a full address'); }
   if (u && u.protocol !== 'https:' && !(local[s.id]?.url && /^(localhost|127\.0\.0\.1)$/.test(u.hostname))) bad('"url" must start with https://');
   if (u && (u.username || u.password)) bad('"url" must not contain a user name or password');
-  return { id: s.id, name: s.name, sign: s.sign, tagline: s.tagline, look: s.look, colors: s.colors, url: u?.href ?? '', host: u?.host ?? '', signin: s.signin, soon: !!s.soon };
+  return { id: s.id, name: s.name, sign: s.sign, tagline: s.tagline, look: s.look, colors: s.colors, floor: s.floor ?? 1, room: s.room ?? '', list: s.list ?? '', url: u?.href ?? '', host: u?.host ?? '', signin: !!s.signin, soon: !!s.soon };
 });
 const empty = Number.isInteger(data.emptyUnits) ? data.emptyUnits : 0;
 if (problems.length) { console.error('Problems in shops.json:\n' + problems.map((p) => '  - ' + p).join('\n')); process.exit(1); }
 
 fs.rmSync(D(), { recursive: true, force: true }); fs.cpSync(R('site'), D(), { recursive: true });
 const room = fs.existsSync(R('room/build/index.html'));
+if (fs.readFileSync(R('site/kit/VERSION'), 'utf8') !== fs.readFileSync(R('room/kit/VERSION'), 'utf8')) { console.error('site/kit and room/kit are different versions: run sync.mjs in the room kit'); process.exit(1); }
 if (room) {
   fs.cpSync(R('room/build'), D('room'), { recursive: true, filter: (f) => !f.endsWith('.import') });
   // The engine is ~40 MB and rarely changes: give it a name made from its contents so browsers can keep it for good.
   const own = ['.js', '.wasm', '.audio.worklet.js', '.audio.position.worklet.js'], page = D('room/index.html'); let html = fs.readFileSync(page, 'utf8');
   const m = /const GODOT_CONFIG = (\{.*?\});/s.exec(html), cfg = JSON.parse(m[1]), exe = cfg.executable;
-  const hash = sha(Buffer.concat(own.map((x) => fs.readFileSync(D('room', exe + x))))).slice(0, 12), base = `../engine/${hash}/godot`;
-  fs.mkdirSync(D('engine', hash), { recursive: true }); for (const x of own) fs.renameSync(D('room', exe + x), D('engine', hash, 'godot' + x));
+  const hash = sha(Buffer.concat(own.map((x) => fs.readFileSync(D('room', exe + x))))).slice(0, 12), shared = ARCADE && fs.existsSync(path.join(ARCADE, 'engine', hash, 'godot.wasm')), base = `${shared ? '../arcade' : '..'}/engine/${hash}/godot`;
+  // The arcade's games use the same engine: point at their copy, so it's downloaded once for the mall and every game.
+  if (!shared) fs.mkdirSync(D('engine', hash), { recursive: true }); for (const x of own) shared ? fs.rmSync(D('room', exe + x)) : fs.renameSync(D('room', exe + x), D('engine', hash, 'godot' + x));
+  if (!shared) console.log('  note: the arcade isn\'t here or uses another engine, so the mall carries its own copy');
   cfg.fileSizes = Object.fromEntries(Object.entries(cfg.fileSizes).map(([k, v]) => [k === exe + '.wasm' ? base + '.wasm' : k, v]));
   Object.assign(cfg, { executable: base, mainPack: exe + '.pck' });
   html = html.replace(m[0], () => `const GODOT_CONFIG = ${JSON.stringify(cfg)};`).replace(`src="${exe}.js"`, `src="${base}.js"`); fs.writeFileSync(page, html);
 } else console.log('  note: room/build is missing, so only the plain menu is included (run tools/build-room.sh)');
-fs.writeFileSync(D('mall.json'), JSON.stringify({ title: data.title, room, shops, empty }));
+fs.writeFileSync(D('mall.json'), JSON.stringify({ title: data.title, room, shops, empty, music: fs.existsSync(R('site/shared/mall-music.json')) ? json(R('site/shared/mall-music.json')) : null }));
 
 for (const f of walk(D())) if (!FAST && /\.(wasm|js|html|css|json|pck|svg)$/.test(f)) {
   const raw = fs.readFileSync(f); if (raw.length < 900) continue;
@@ -54,3 +63,4 @@ for (const f of walk(D())) if (!FAST && /\.(wasm|js|html|css|json|pck|svg)$/.tes
 // Caddy's ETag comes from size and time. A time made from the contents keeps it the same until the file changes.
 for (const f of walk(D())) { const t = 1500000000 + parseInt(sha(fs.readFileSync(f)).slice(0, 7), 16); fs.utimesSync(f, t, t); }
 console.log(`Built dist/: ${shops.length} shops, ${empty} empty units${Object.keys(local).length ? `, local overrides for ${Object.keys(local).join(', ')}` : ''}`);
+if (!ARCADE) console.log('  note: no arcade site found (--arcade <folder>); its shops will stay shut');
