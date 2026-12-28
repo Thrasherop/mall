@@ -91,7 +91,7 @@ func open_up(zone: Node3D) -> void:
 	# Close the back again around the opening, 1 cm in front of where the room begins, so it never lies in one plane with the room's own wall.
 	# The way in gets sides and a ceiling of its own, as wide and high as what you bump into. They run from behind the door frame right up to
 	# the room, so the displays and the back of the shopfront can't be seen from the doorway.
-	var wall := {"main": shop.colors[0]}; var from: float = SIDES.get(shop.look, 0.18); var back := 0.07 - deep
+	var wall := {"main": shop.colors[0]}; var from: float = 0.18 if upper else SIDES.get(shop.look, 0.18); var back := 0.07 - deep
 	for x: float in [-1.0, 1.0]:
 		add_child(Build.box(Vector3(x * (wide * 0.5 + 0.08 + 3.7) * 0.5, top * 0.5, back - 0.03), Vector3(3.62 - wide * 0.5, top, 0.06), "main", wall))
 		if from < deep: add_child(Build.box(Vector3(x * (wide * 0.5 + 0.08), tall * 0.5, -(from + deep) * 0.5), Vector3(0.16, tall, deep - from), "main", wall))
