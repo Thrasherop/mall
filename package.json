@@ -2,6 +2,6 @@
   "name": "mall",
   "private": true,
   "type": "module",
-  "scripts": { "build": "node tools/build.mjs", "check": "node tests/check.mjs" },
+  "scripts": { "build": "node tools/build.mjs", "check": "node tests/check.mjs", "geometry": "node tests/geometry.mjs" },
   "devDependencies": { "puppeteer-core": "^24.0.0", "sharp": "^0.35.0" }
 }

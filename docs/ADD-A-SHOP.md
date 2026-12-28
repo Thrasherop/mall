@@ -31,4 +31,11 @@ Then `node tools/build.mjs`. It stops with a clear message if something is wrong
 
 **A room needs a front that opens:** the part of its model that blocks the way must be a separate piece named `backdrop`. The arcade, library, gallery and block fronts have one. While the room loads, the doorway shows how far it is.
 
+**Check the walls:** `GODOT=/path/to/godot node tests/geometry.mjs dist ../arcade/dist` (after a build, two minutes). It builds the mall with every room in place and lists surfaces that flash because two of them lie in the same plane, holes one can look through, and walls the camera can look into. It finds new rooms, floors and shop orders by itself. Each line says which two parts, where, and from where they can be seen. `--skip arcade` leaves a shop out, `--all` shows every line.
+
+- Let each place have one surface. A room starts exactly at its z = 0 and has its own floor up to there; the shopfront brings the sides and ceiling of the way in.
+- Something flat on a wall or floor should stand out by 6 mm where it can be seen from across the hall, 4 mm inside a room. What stands on a floor may reach a little way into it.
+- A unit is 8 m wide and a floor 4.6 m high. A room that is wider or higher runs into the rooms beside or above it, so leave those places free. The library (9 m wide, 5.2 m high) can't have a room upstairs over it.
+- A `MultiMesh` needs the metadata `at`, a function from a copy's number to its place, or the check can't see it.
+
 **Ways back:** another site can link to `https://mall.thrasherop.dev/?from=bakery`: visitors come out of that shop's door. `?in=arcade` starts inside a room. On a phone, both lead to the plain menu.

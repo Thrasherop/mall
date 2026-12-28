@@ -21,6 +21,7 @@ GODOT=/path/to/godot sh tools/build-room.sh      # exports the 3D hall
 node tools/build.mjs                             # assembles dist/; finds the arcade in ../arcade/dist
 MALL_BIND=127.0.0.1 MALL_PORT=8130 MALL_ROOT=dist MALL_ARCADE=../arcade/dist MALL_EXHIBITS=dist-exhibits MALL_STATE=state caddy run --config Caddyfile
 npm install && node tests/check.mjs              # tries the whole mall in a headless browser
+GODOT=/path/to/godot node tests/geometry.mjs     # looks for flashing surfaces and gaps, in every room and doorway
 ```
 
 With Docker: `docker build -t mall . && docker run --rm -p 8130:80 mall`

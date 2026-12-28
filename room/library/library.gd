@@ -39,7 +39,7 @@ func build(h: Node3D, d: Dictionary) -> void:
 	for i in bays:
 		var z := -BAY * (i + 0.5); _put("wall_bay", Vector3(0, 0, z)); _put("wall_bay", Vector3(0, 0, z), PI); _put("ceiling_bay", Vector3(0, 0, z))
 		if i == 1: _put("chandelier", Vector3(0, 4.9, z))
-	for s: float in [-1.0, 1.0]: Build.solid(self, Vector3(s * (HALF + 0.05), 2.6, end * 0.5), Vector3(0.5, 5.4, -end)); Build.solid(self, Vector3(s * 2.85, 2.6, -0.06), Vector3(3.3, 5.4, 0.3)); add_child(Build.box(Vector3(s * 2.8, 2.6, -0.06), Vector3(3.4, 5.2, 0.12), "walnut", TINT)); add_child(Build.box(Vector3(s * 1.16, 1.42, -0.13), Vector3(0.12, 2.84, 0.06), "brass", TINT))
+	for s: float in [-1.0, 1.0]: Build.solid(self, Vector3(s * (HALF + 0.05), 2.6, end * 0.5), Vector3(0.5, 5.4, -end)); Build.solid(self, Vector3(s * 2.85, 2.6, -0.06), Vector3(3.3, 5.4, 0.3)); add_child(Build.box(Vector3(s * 2.8, 2.6, -0.06), Vector3(3.4, 5.2, 0.12), "walnut", TINT)); add_child(Build.box(Vector3(s * 1.155, 1.42, -0.13), Vector3(0.13, 2.84, 0.06), "brass", TINT))
 	add_child(Build.box(Vector3(0, 4.02, -0.06), Vector3(2.4, 2.36, 0.12), "walnut", TINT)); add_child(Build.box(Vector3(0, 2.88, -0.13), Vector3(2.44, 0.1, 0.06), "brass", TINT)); Build.solid(self, Vector3(0, 4.05, -0.06), Vector3(2.4, 2.4, 0.3))
 	Build.solid(self, Vector3(0, -0.25, end * 0.5), Vector3(HALF * 2 + 1, 0.5, -end + 0.5)); Build.solid(self, Vector3(0, 5.3, end * 0.5), Vector3(HALF * 2 + 1, 0.3, -end)); Build.solid(self, Vector3(0, 2.6, end - 0.1), Vector3(HALF * 2, 5.4, 0.5))
 	_floor(end); _members(end); _desk()
@@ -52,11 +52,11 @@ func build(h: Node3D, d: Dictionary) -> void:
 	for z: float in [-2.0, -7.0, -12.5]: var o := OmniLight3D.new(); o.position = Vector3(0, 3.4, z); o.omni_range = 7.5; o.light_energy = 1.0; o.light_color = Color.html("ffcf96"); add_child(o)
 
 func _floor(end: float) -> void:
-	var m := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(HALF * 2, -end + 0.2); m.mesh = pm; m.position = Vector3(0, 0, end * 0.5 + 0.1); var mat := ShaderMaterial.new(); mat.shader = preload("res://library/shaders/parquet.gdshader"); mat.set_shader_parameter("rug", Vector4(-1.6, end + 1.4, 1.6, -4.6)); mat.set_shader_parameter("half_width", HALF); mat.set_shader_parameter("z_mid", end * 0.5 + 0.1); m.material_override = mat; add_child(m)
+	var m := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(HALF * 2, -end); m.mesh = pm; m.position = Vector3(0, 0, end * 0.5); var mat := ShaderMaterial.new(); mat.shader = preload("res://library/shaders/parquet.gdshader"); mat.set_shader_parameter("rug", Vector4(-1.6, end + 1.4, 1.6, -4.6)); mat.set_shader_parameter("half_width", HALF); mat.set_shader_parameter("z_mid", end * 0.5); m.material_override = mat; add_child(m)
 
 ## The way on to the sign-in library, at the far end.
 func _members(end: float) -> void:
-	var w := _put("end_door", Vector3(0, 0, end)); var m: Dictionary = data.get("members", {}); _sign(w, "sign", str(m.get("name", "Members")), plain, 1.6, 0.2, "f6ead7", Vector3(0, 3.6, 0.1))
+	var w := _put("end_door", Vector3(0, 0, end)); Build.solid(self, Vector3(0, 1.5, end), Vector3(2.6, 3.0, 0.48)); Build.post(self, Vector3(-2.02, 0, end + 0.39), 0.2, 1.9); Build.post(self, Vector3(2.04, 0, end + 0.37), 0.18, 0.95); var m: Dictionary = data.get("members", {}); _sign(w, "sign", str(m.get("name", "Members")), plain, 1.6, 0.2, "f6ead7", Vector3(0, 3.6, 0.1))
 	var open: bool = str(m.get("url", "")) != "" and not m.get("soon", true)
 	host.add_target({"id": "members:library", "node": w, "at": Vector3(0, 1.6, 0.3), "reach": 3.4, "title": str(m.get("name", "Members")), "text": str(m.get("about", "")) + ("\nThis leaves the mall and opens %s, where you sign in." % m.host if open else "\nOpening soon."), "verb": "sign in" if open else "", "act": func() -> void: if open and host.js: host.js.go("library")})
 
@@ -78,7 +78,7 @@ func _case(p: Vector3, turn: float, title: String, list: Array, n: int) -> void:
 			var w := rng.randf_range(0.8, 1.45); spots.append([Vector3(x + 0.0375 * w, SHELF_Y[r], 0.07), Vector3(w, rng.randf_range(0.82, 1.02), rng.randf_range(0.85, 1.0)), Color.html(COVERS[rng.randi() % COVERS.size()]).darkened(rng.randf_range(0.0, 0.35))]); x += 0.075 * w + 0.003
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = _filler(); mm.instance_count = spots.size()
 	for i in spots.size(): mm.set_instance_transform(i, Transform3D(Basis.from_scale(spots[i][1]), spots[i][0])); mm.set_instance_color(i, spots[i][2])
-	var node := MultiMeshInstance3D.new(); node.multimesh = mm; c.add_child(node)
+	var node := MultiMeshInstance3D.new(); node.multimesh = mm; node.set_meta("at", func(i: int) -> Transform3D: return Transform3D(Basis.from_scale(spots[i][1]), spots[i][0])); c.add_child(node)
 
 static var _fill: Mesh
 func _filler() -> Mesh:

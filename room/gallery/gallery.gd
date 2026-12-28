@@ -148,7 +148,7 @@ func _room(a: Hall) -> void:
 	var lo := minf(x0, x1 + h * 2); var hi := maxf(x0, x1 + h * 2); _wall(a.node, Vector3(x1 + h, 0, a.z0), Vector3(x1 + h, 0, a.z1), a.tint)
 	if a.before == "": _wall(self, Vector3(lo, 0, a.z0 + T * 0.5), Vector3(hi, 0, a.z0 + T * 0.5), a.tint)
 	_wall(self, Vector3(lo, 0, a.z1 - T * 0.5), Vector3(hi, 0, a.z1 - T * 0.5), a.after if a.after != "" else a.tint, [], a.tint)
-	var g := DOOR.x * 0.5 + 0.22; for q: Array in [[a.z0, a.arch.z + g, 0.0], [a.arch.z - g, a.z1, 0.0], [a.arch.z + g, a.arch.z - g, DOOR.y + 0.48]]: a.node.add_child(Build.box(Vector3(x0 + a.side * 0.012, (HIGH + q[2]) * 0.5, (q[0] + q[1]) * 0.5), Vector3(0.024, HIGH - q[2], absf(q[0] - q[1])), "wall", {"wall": a.tint}))      # its own colour beside the way in too
+	var g := DOOR.x * 0.5 + 0.22; for q: Array in [[a.z0, a.arch.z + g, 0.0], [a.arch.z - g, a.z1, 0.0], [a.arch.z + g, a.arch.z - g, DOOR.y + 0.48]]: a.node.add_child(Build.box(Vector3(x0 + a.side * 0.006, (HIGH + q[2]) * 0.5, (q[0] + q[1]) * 0.5), Vector3(0.012, HIGH - q[2], absf(q[0] - q[1])), "wall", {"wall": a.tint}))      # its own colour beside the way in too
 	_plane(a.node, x0, x1, a.z0, a.z1, 0.0, _boards()); _plane(a.node, x0, x1, a.z0, a.z1, HIGH, Build.mat("ceil", {"ceil": "d9d4cc" if a.name != "" else "14101f"}), false)
 	var mid := Vector3((x0 + x1) * 0.5, 0, (a.z0 + a.z1) * 0.5); Build.solid(self, mid + Vector3(0, -0.25, 0), Vector3(DEEP + 1.0, 0.5, a.z0 - a.z1 + 0.6)); Build.solid(self, mid + Vector3(0, HIGH + 0.25, 0), Vector3(DEEP + 1.0, 0.5, a.z0 - a.z1 + 0.6))
 	if a.name != "": _bench(a, mid)
@@ -165,19 +165,19 @@ func _atrium() -> void:
 			var arch := _put("gallery_arch", a.arch, -s * PI / 2)
 			if a.name != "": _sign(arch, "sign", a.name, 1.75, 0.17, "ffe2a8"); _sign(arch, "sign_back", "Back to the hall", 1.75, 0.14, "ffe2a8")
 			else: shows[shows.keys()[_nth(a)]].arch = arch
-	for s: float in [-1.0, 1.0]: _wall(self, Vector3(s * 1.1, 0, -0.1), Vector3(s * (HALL + T), 0, -0.1), "f3eee4")
-	add_child(Build.box(Vector3(0, 3.0, -0.1), Vector3(2.4, 1.9, T), "wall", {"wall": "f3eee4"})); Build.solid(self, Vector3(0, 3.0, -0.1), Vector3(2.4, 1.86, T))
+	for s: float in [-1.0, 1.0]: _wall(self, Vector3(s * 1.1, 0, -T * 0.5), Vector3(s * (HALL + T), 0, -T * 0.5), "f3eee4")
+	add_child(Build.box(Vector3(0, 3.0, -T * 0.5), Vector3(2.4, 1.9, T), "wall", {"wall": "f3eee4"})); Build.solid(self, Vector3(0, 3.0, -T * 0.5), Vector3(2.4, 1.9, T))
 	_wall(self, Vector3(-HALL - T, 0, end - T * 0.5), Vector3(HALL + T, 0, end - T * 0.5), "f3eee4")
 	_plane(self, -HALL - T, HALL + T, 0.0, end, 0.0, _boards()); Build.solid(self, Vector3(0, -0.25, end * 0.5), Vector3(HALL * 2 + 1, 0.5, -end + 0.6)); Build.solid(self, Vector3(0, HIGH + 0.25, end * 0.5), Vector3(HALL * 2 + 1, 0.5, -end))
 	# a long skylight down the middle
 	_plane(self, -HALL - T, -1.3, 0.0, end, HIGH, Build.mat("ceil", {"ceil": "efe9de"}), false); _plane(self, 1.3, HALL + T, 0.0, end, HIGH, Build.mat("ceil", {"ceil": "efe9de"}), false); _plane(self, -1.3, 1.3, 0.0, end, HIGH + 0.35, Build.mat("glow_b", {"glow_b": "d5e8fb"}), false)
-	for s: float in [-1.0, 1.0]: add_child(Build.box(Vector3(s * 1.3, HIGH + 0.15, end * 0.5), Vector3(0.08, 0.42, -end), "white", TINT))
-	for e: Array in [[0.0, -0.05], [end, 0.02]]: add_child(Build.box(Vector3(0, HIGH + 0.18, e[0] + e[1]), Vector3(2.7, 0.4, 0.1), "white", TINT))
+	for s: float in [-1.0, 1.0]: add_child(Build.box(Vector3(s * 1.3, HIGH + 0.15, end * 0.5), Vector3(0.08, 0.42, -end - 0.02), "white", TINT))
+	for e: Array in [[0.0, -0.06], [end, 0.02]]: add_child(Build.box(Vector3(0, HIGH + 0.18, e[0] + e[1]), Vector3(2.7, 0.4, 0.1), "white", TINT))
 	# a plum dado with a brass line, so the long hall isn't one white wall
 	for s: float in [-1.0, 1.0]:
 		var from := 0.0; var stops: Array = halls.filter(func(a: Hall) -> bool: return a.side == s).map(func(a: Hall) -> float: return a.arch.z); stops.append(end - 1.45)
-		for q: float in stops: var a0 := from; var a1 := q + 1.45; from = q - 1.45; if a0 - a1 > 0.1: add_child(Build.box(Vector3(s * (HALL - 0.01), 0.55, (a0 + a1) * 0.5), Vector3(0.05, 0.86, a0 - a1), "plum", TINT)); add_child(Build.box(Vector3(s * (HALL - 0.02), 1.0, (a0 + a1) * 0.5), Vector3(0.07, 0.05, a0 - a1), "brass", TINT))
-	for s: float in [-1.0, 1.0]: add_child(Build.box(Vector3(s * (1.45 + (HALL - 1.45) * 0.5), 0.55, end + 0.01), Vector3(HALL - 1.45, 0.86, 0.05), "plum", TINT)); add_child(Build.box(Vector3(s * (1.45 + (HALL - 1.45) * 0.5), 1.0, end + 0.02), Vector3(HALL - 1.45, 0.05, 0.07), "brass", TINT))
+		for q: float in stops: var a0 := from; var a1 := q + 1.44; from = q - 1.44; if a0 - a1 > 0.1: add_child(Build.box(Vector3(s * (HALL - 0.01), 0.5475, (a0 + a1) * 0.5), Vector3(0.05, 0.855, a0 - a1), "plum", TINT)); add_child(Build.box(Vector3(s * (HALL - 0.02), 1.0, (a0 + a1) * 0.5), Vector3(0.07, 0.05, a0 - a1), "brass", TINT))
+	for s: float in [-1.0, 1.0]: add_child(Build.box(Vector3(s * (1.45 + (HALL - 1.45) * 0.5), 0.5475, end + 0.01), Vector3(HALL - 1.45, 0.855, 0.05), "plum", TINT)); add_child(Build.box(Vector3(s * (1.45 + (HALL - 1.45) * 0.5), 1.0, end + 0.02), Vector3(HALL - 1.45, 0.05, 0.07), "brass", TINT))
 	var z := -1.0
 	while z > end: add_child(Build.box(Vector3(0, HIGH + 0.2, z), Vector3(2.6, 0.16, 0.07), "accent", TINT)); z -= 1.8
 	var desk := _put("gallery_desk", Vector3(-2.3, 0, -1.35), PI / 2 - 0.3); _sign(desk, "sign", "Welcome", 1.5, 0.2, "ffe2a8", serif); Build.solid(self, Vector3(-2.3, 0.55, -1.35), Vector3(0.95, 1.1, 2.4), Vector3(0, -0.3, 0)); Build.shade(self, Vector3(-2.3, 0, -1.35), Vector2(1.3, 2.6), 0.4)
@@ -192,7 +192,7 @@ func _atrium() -> void:
 
 func _nth(a: Hall) -> int: return halls.filter(func(b: Hall) -> bool: return b.name == "").find(a)
 func _bench_hall(z: float) -> void: _put("gallery_bench", Vector3(0, 0, z), PI / 2); Build.solid(self, Vector3(0, 0.22, z), Vector3(0.5, 0.45, 1.8)); Build.shade(self, Vector3(0, 0, z), Vector2(0.8, 2.1), 0.4)
-func _plant(p: Vector3) -> void: _put("gallery_plant", p, p.z); Build.post(self, p, 0.36, 1.2); Build.shade(self, p, Vector2(1, 1), 0.4)
+func _plant(p: Vector3) -> void: _put("gallery_plant", p, p.z); Build.post(self, p, 0.42, 1.2); Build.shade(self, p, Vector2(1, 1), 0.4)
 
 # ---------------------------------------------------------------- exhibits: open or closed
 
@@ -249,7 +249,7 @@ func watch(p: Vector3, is_here: bool) -> void:
 	for id: String in shows:
 		var s: Dictionary = shows[id]; var near: float = p.distance_to((s.hall as Hall).arch)
 		if came or (is_here and near < 9.0 and now - s.asked > AGAIN) or s.asked < 0.0: _ask(id)
-	for a in halls: a.node.visible = absf(p.z - a.arch.z) < 24.0 and absf(p.x) < HALL + 2.0 or (p.z < a.z0 and p.z > a.z1 and p.x * a.side > HALL)
+	for a in halls: a.node.visible = absf(p.z - a.arch.z) < 24.0 and p.x * a.side < HALL + 2.0 or (p.z < a.z0 and p.z > a.z1 and p.x * a.side > HALL)
 	for x in pics:
 		if not x.room.node.visible: continue
 		var d := x.node.position.distance_to(p)

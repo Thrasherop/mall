@@ -12,6 +12,8 @@ const UP := 4.6                      # the upper floor
 const EDGE := 3.8                    # where the upper walkways end
 const FAR := 16.0                    # the court at the far end, with escalators and lift
 const LAND := 5.0                    # depth of the upper landing
+const LIP := 0.008                   # tiles, and the plates of lift and escalators, lie this much above the slab they rest on
+const UNDER := -0.008                # and a shadow under one of those must lie lower than Build.shade() puts it
 const RIDE := 1.0                    # speed of the escalator, along the slope
 
 var host: Node3D
@@ -29,7 +31,7 @@ var plain: Font = preload("res://kit/fonts/Righteous-Regular.ttf")
 func inside(p: Vector3) -> bool: return absf(p.x) < HALF + 3.0
 ## Upstairs is closer to the glass roof, but its cream walls would wash out in the same light.
 func mood() -> Dictionary: return {"sky": Color.html("9db8cf"), "ambient": Color.html("ffe0c4"), "energy": lerpf(0.66, 0.5, above), "sun": lerpf(0.75, 0.52, above), "fill": lerpf(0.25, 0.16, above)}
-func watch(p: Vector3, _here: bool) -> void: visible = absf(p.x) < HALF + 14.0; above = clampf(p.y / UP, 0.0, 1.0)
+func watch(p: Vector3, _here: bool) -> void: above = clampf(p.y / UP, 0.0, 1.0)
 
 func build(h: Node3D, d: Dictionary) -> void:
 	host = h; data = d; name = "Hall"
@@ -77,11 +79,12 @@ func _shell() -> void:
 		Build.solid(self, Vector3(s * (HALF + 0.25), 8.6, mid), Vector3(0.5, 2.6, long))
 	for e: Array in [[z_near, PI, 0.2], [z_far, 0.0, -0.2]]:
 		var w := _put("end_wall", Vector3(0, 0, e[0]), e[1]); var at := w.find_child("sign", true, false) as Node3D; var l := Build.label(str(data.get("title", "The Mall")).to_upper(), plain, 5.4, 0.6, Color.html("ffd98a"), 1.1); l.position = (at.position if at else Vector3(0, 3.7, 0.12)) + Vector3(0, 0, 0.03); w.add_child(l)
-		Build.solid(self, Vector3(0, 5, e[0] + e[2]), Vector3(HALF * 2 + 1, 10, 0.5))
+		Build.solid(self, Vector3(0, 5, e[0] + e[2] * 0.65), Vector3(HALF * 2 + 1, 10, 0.5)); Build.solid(self, Vector3(0, 6.6, e[0] - e[2]), Vector3(1.9, 1.9, 0.5))      # the wall and its clock
 	Build.solid(self, Vector3(0, 10.4, mid), Vector3(HALF * 2 + 1, 0.5, long))
+	for s: float in [-1.0, 1.0]: add_child(Build.box(Vector3(s * (HALF + 0.125), 4.3775, mid), Vector3(0.23, 0.365, long), "cream"))      # between the shopfronts and the floor above them
 
 func _floor() -> void:
-	var m := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(HALF * 2 + 0.4, z_near - z_far); m.mesh = pm; m.position = Vector3(0, 0, (z_near + z_far) * 0.5); var mat := ShaderMaterial.new(); mat.shader = preload("res://mall/shaders/floor.gdshader"); var at := PackedVector4Array(); var col := PackedColorArray()
+	var m := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(HALF * 2, z_near - z_far); m.mesh = pm; m.position = Vector3(0, 0, (z_near + z_far) * 0.5); var mat := ShaderMaterial.new(); mat.shader = preload("res://mall/shaders/floor.gdshader"); var at := PackedVector4Array(); var col := PackedColorArray()
 	for id: String in fronts:
 		var f: Node3D = fronts[id]
 		if f.upper or at.size() >= 16: continue
@@ -92,7 +95,7 @@ func _floor() -> void:
 	# upstairs: tiles too, or the bright cream floor runs into the walls
 	var tiles := ShaderMaterial.new(); tiles.shader = preload("res://mall/shaders/upper_floor.gdshader"); var front := z_far + LAND
 	for q: Array in [[-HALF, -EDGE - 0.12, z_near, front], [EDGE + 0.12, HALF, z_near, front], [-HALF, HALF, front - 0.1, z_far]]:
-		var u := MeshInstance3D.new(); var up := PlaneMesh.new(); up.size = Vector2(q[1] - q[0], q[2] - q[3]); u.mesh = up; u.position = Vector3((q[0] + q[1]) * 0.5, UP + 0.008, (q[2] + q[3]) * 0.5); u.material_override = tiles; add_child(u)
+		var u := MeshInstance3D.new(); var up := PlaneMesh.new(); up.size = Vector2(q[1] - q[0], q[2] - q[3]); u.mesh = up; u.position = Vector3((q[0] + q[1]) * 0.5, UP + LIP, (q[2] + q[3]) * 0.5); u.material_override = tiles; add_child(u)
 
 # ---------------------------------------------------------------- the far end: escalators, lift, landing
 
@@ -101,18 +104,18 @@ func _far_end() -> void:
 	Build.solid(self, Vector3(0, UP - 0.175, front - LAND * 0.5), Vector3(HALF * 2, 0.35, LAND)); Build.solid(self, Vector3(-2.76, UP + 0.53, front - 0.05), Vector3(2.1, 1.06, 0.12))
 	for x: float in [-1.67, 1.75]: Build.solid(self, Vector3(x, UP + 0.53, front - 0.05), Vector3(0.12, 1.06, 0.12))
 	for s: float in [-1.0, 1.0]: Build.post(self, Vector3(s * 5.4, 0, front - 0.5), 0.32, 4.3)
-	ride_z = front + 11.4; _put("escalator", Vector3(0, 0, ride_z)); Build.shade(self, Vector3(0, 0, ride_z - 5.0), Vector2(3.4, 9.0))
+	ride_z = front + 11.4; _put("escalator", Vector3(0, LIP, ride_z + 0.006)); Build.shade(self, Vector3(0, UNDER, ride_z - 5.0), Vector2(3.4, 9.0))
 	var slope := atan2(UP, 9.0); var length := Vector2(9.0, UP).length()
 	for lane in 2:
 		var x := 0.75 if lane == 0 else -0.75; var way := -1.0 if lane == 0 else 1.0       # keep right: the right side goes up
 		for part: Array in [[Vector3(x, -0.1, ride_z - 0.6), Vector3(1.0, 0.2, 1.24), 0.0], [Vector3(x, UP * 0.5 - 0.1 / cos(slope), ride_z - 5.7), Vector3(1.0, 0.2, length + 0.02), slope], [Vector3(x, UP - 0.1, ride_z - 10.8), Vector3(1.0, 0.2, 1.24), 0.0]]:
 			Build.solid(self, part[0], part[1], Vector3(part[2], 0, 0)).set_meta("carry", Vector3(0, 0, way * RIDE))
-		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Build.mesh_of(M + "escalator_step.glb"); mm.instance_count = 28; var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.position = Vector3(x, 0, ride_z); add_child(n); steps.append(mm)
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Build.mesh_of(M + "escalator_step.glb"); mm.instance_count = 28; var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.position = Vector3(x, LIP * 0.5, ride_z); n.set_meta("at", _step.bind(lane)); add_child(n); steps.append(mm)
 	for x: float in [-1.4, 0.0, 1.4]:
 		var w := 0.48 if x == 0.0 else 0.22
-		Build.solid(self, Vector3(x, 0.45, ride_z - 0.6), Vector3(w, 1.0, 1.24)); Build.solid(self, Vector3(x, UP * 0.5 + 0.42, ride_z - 5.7), Vector3(w, 1.0, length), Vector3(slope, 0, 0)); Build.solid(self, Vector3(x, UP + 0.45, ride_z - 10.8), Vector3(w, 1.0, 1.24))
+		Build.solid(self, Vector3(x, 0.45, ride_z - 0.6), Vector3(w, 1.0, 1.24)); Build.solid(self, Vector3(x, UP * 0.5 + 0.1, ride_z - 5.7), Vector3(w, 1.6, length), Vector3(slope, 0, 0)); Build.solid(self, Vector3(x, UP + 0.45, ride_z - 10.8), Vector3(w, 1.0, 1.24))
 	Build.solid(self, Vector3(0, 0.9, ride_z - 8.8), Vector3(3.0, 1.8, 5.0))          # you can't walk under the low end
-	var lift := Lift.new(); lift.position = Vector3(2.8, 0, front + 0.98); add_child(lift); lift.setup(host); Build.shade(self, Vector3(2.8, 0, front + 0.98), Vector2(2.1, 2.1), 0.35)
+	var lift := Lift.new(); lift.position = Vector3(2.8, 0, front + 0.98); add_child(lift); lift.setup(host); Build.shade(self, Vector3(2.8, UNDER, front + 0.98), Vector2(2.1, 2.1), 0.35)
 
 ## Walking onto an escalator: a gentle pull to the middle of the lane, so nobody hangs on the end of a railing.
 func _physics_process(dt: float) -> void:
@@ -122,13 +125,12 @@ func _physics_process(dt: float) -> void:
 	var right := -1.0 if up else 1.0; var lane := right if absf(p.x) < 0.4 else signf(p.x); var off := 0.75 * lane - p.x
 	if absf(off) > 0.03: host.walker.global_position.x += clampf(off, -1.0, 1.0) * minf(1.0, dt * 6.0) + signf(off) * minf(absf(off), dt * 0.6)
 
+func _step(i: int, lane: int) -> Transform3D: var d := i * 0.4 + (run if lane == 0 else 0.4 - run) + 0.1; return Transform3D(Basis.IDENTITY, Vector3(0, clampf((d - 1.2) / 9.0, 0.0, 1.0) * UP, -d))
+
 func _process(dt: float) -> void:
 	if not visible: return
 	run = fposmod(run + dt * RIDE * 0.89, 0.4)
-	for lane in 2:
-		for i in 28:
-			var d := i * 0.4 + (run if lane == 0 else 0.4 - run) + 0.1; var y := clampf((d - 1.2) / 9.0, 0.0, 1.0) * UP
-			steps[lane].set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(0, y, -d)))
+	for lane in 2: for i in 28: steps[lane].set_instance_transform(i, _step(i, lane))
 
 # ---------------------------------------------------------------- furniture
 
