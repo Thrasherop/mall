@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://203nrxrg0lc8"
-path="res://.godot/imported/escalator.glb-d49c396a1a5dfc1f8c1b2599b3ff4914.scn"
+uid="uid://b8rk34hki4uk7"
+path="res://.godot/imported/escalator.glb-ffb583a6b1ab612659349d61a4de346a.scn"
 
 [deps]
 
-source_file="res://mall/models/escalator.glb"
-dest_files=["res://.godot/imported/escalator.glb-d49c396a1a5dfc1f8c1b2599b3ff4914.scn"]
+source_file="res://kit/models/escalator.glb"
+dest_files=["res://.godot/imported/escalator.glb-ffb583a6b1ab612659349d61a4de346a.scn"]
 
 [params]
 

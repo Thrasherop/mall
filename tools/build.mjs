@@ -22,8 +22,9 @@ const shops = data.shops.map((s) => ({ ...s, ...local[s.id] })).map((s) => {
   if (!LOOKS.includes(s.look)) bad(`"look" must be one of ${LOOKS.join(', ')}`);
   if (!Array.isArray(s.colors) || s.colors.length !== 2 || !s.colors.every((c) => /^#[0-9a-f]{6}$/i.test(c))) bad('"colors" must be two colours like "#2a1259"');
   if (s.unit != null && !(Number.isInteger(s.unit) && s.unit > 0 && s.unit <= 40)) bad('"unit" must be a whole number from 1');
-  if (s.unit && units.has(`${s.floor ?? 1}/${s.unit}`)) bad('another shop already has this unit'); if (s.unit) units.add(`${s.floor ?? 1}/${s.unit}`);
-  if (s.floor != null && s.floor !== 1 && s.floor !== 2) bad('"floor" must be 1 or 2');
+  const floors = [s.floor ?? 1].flat(), wide = s.wide ?? 1; if (!floors.length || floors.some((f) => f !== 1 && f !== 2) || new Set(floors).size !== floors.length) bad('"floor" must be 1, 2 or [1, 2]');
+  if (![1, 2, 3].includes(wide)) bad('"wide" must be 1, 2 or 3 units'); if ((wide > 1 || floors.length > 1) && !(s.unit && s.room)) bad('a shop with several units needs a "room" and a fixed "unit"');
+  if (s.unit) for (const f of floors) for (let w = 0; w < wide; w++) { const u = `${f}/${s.unit + 2 * w}`; if (units.has(u)) bad(`another shop already has unit ${s.unit + 2 * w} on floor ${f}`); units.add(u); }
   // A shop is a room of the mall ("room"), another website ("url"), or not open yet ("soon").
   if (!s.soon && !s.room === !s.url) bad('needs either "room" or "url" (or "soon": true)');
   if (s.room && !/^[a-z0-9-]+$/.test(s.room)) bad('"room" must be a folder name on this site');
@@ -33,7 +34,7 @@ const shops = data.shops.map((s) => ({ ...s, ...local[s.id] })).map((s) => {
   if (u && u.protocol !== 'https:' && !(local[s.id]?.url && /^(localhost|127\.0\.0\.1)$/.test(u.hostname))) bad('"url" must start with https://');
   if (s.members?.url && !/^https:/.test(s.members.url)) bad('"members.url" must start with https://');
   if (u && (u.username || u.password)) bad('"url" must not contain a user name or password');
-  return { id: s.id, name: s.name, sign: s.sign, tagline: s.tagline, look: s.look, colors: s.colors, floor: s.floor ?? 1, unit: s.unit ?? 0, room: s.room ?? '', list: s.list ?? '', url: u?.href ?? '', host: u?.host ?? '', signin: !!s.signin, soon: !!s.soon, ...(s.members ? { members: { name: s.members.name, about: s.members.about, url: s.members.url ?? '', host: s.members.url ? new URL(s.members.url).host : '', soon: !!s.members.soon } } : {}) };
+  return { id: s.id, name: s.name, sign: s.sign, tagline: s.tagline, look: s.look, colors: s.colors, floor: floors[0], floors, wide, unit: s.unit ?? 0, room: s.room ?? '', list: s.list ?? '', url: u?.href ?? '', host: u?.host ?? '', signin: !!s.signin, soon: !!s.soon, ...(s.members ? { members: { name: s.members.name, about: s.members.about, url: s.members.url ?? '', host: s.members.url ? new URL(s.members.url).host : '', soon: !!s.members.soon } } : {}) };
 });
 const empty = Number.isInteger(data.emptyUnits) ? data.emptyUnits : 0;
 if (problems.length) { console.error('Problems in shops.json:\n' + problems.map((p) => '  - ' + p).join('\n')); process.exit(1); }

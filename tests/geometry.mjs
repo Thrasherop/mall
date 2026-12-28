@@ -88,7 +88,9 @@ function flashing(s, R) {
 
 // ---------------------------------------------------------------- 2. holes
 function holes(s, R) {
-  const v = s.v, T = s.things, found = [], look = (e, dx, dy, dz, at) => { const thru = []; if (!R.cast(e[3], e[0], e[1], e[2], dx, dy, dz, 1e9, false, thru) && !(thru.some((g) => SKY.test(T[g].name)))) found.push({ eye: e, dir: [dx, dy, dz], at }); };
+  const v = s.v, T = s.things, found = [], out = (e, dx, dy, dz) => { const thru = []; return !R.cast(e[3], e[0], e[1], e[2], dx, dy, dz, 1e9, false, thru) && !(thru.some((g) => SKY.test(T[g].name))); };
+  // a line that slips exactly between two triangles that meet is not a hole: of eight lines within the same pixel, at least one more must get out
+  const look = (e, dx, dy, dz, at) => { if (!out(e, dx, dy, dz)) return; for (let k = 0; k < 8; k++) if (out(e, dx + Math.cos(k * 0.785) * 0.4 / PIXELS, dy + Math.sin(k * 0.785) * 0.4 / PIXELS, dz + Math.cos(k * 0.785 + 1) * 0.4 / PIXELS)) { found.push({ eye: e, dir: [dx, dy, dz], at }); return; } };
   const G = Math.PI * (3 - Math.sqrt(5)); let turn = 0; for (const e of s.views) { turn += 0.7; for (let k = 0, m = 300; k < m; k++) { const y = 1 - 2 * (k + rnd()) / m, r = Math.sqrt(1 - y * y); look(e, Math.cos(G * k + turn) * r, y, Math.sin(G * k + turn) * r, null); } }
   // a narrow slit is easily missed that way, but it always runs along the edge of something: look just past every edge
   const seen = new Set(), cells = new Map(); for (const e of s.views) { const k = `${Math.floor(e[0] / 4)},${Math.floor(e[1] / 4)},${Math.floor(e[2] / 4)}`; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(e); }

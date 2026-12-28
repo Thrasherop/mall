@@ -5,6 +5,7 @@ extends Node3D
 const Build := preload("res://kit/build.gd")
 const Front := preload("res://mall/front.gd")
 const Lift := preload("res://mall/lift.gd")
+const Ride := preload("res://kit/ride.gd")
 const M := "res://mall/models/"
 const HALF := 7.0                    # half the hall's width
 const BAY := 8.0                     # one shop unit
@@ -14,17 +15,14 @@ const FAR := 16.0                    # the court at the far end, with escalators
 const LAND := 5.0                    # depth of the upper landing
 const LIP := 0.008                   # tiles, and the plates of lift and escalators, lie this much above the slab they rest on
 const UNDER := -0.008                # and a shadow under one of those must lie lower than Build.shade() puts it
-const RIDE := 1.0                    # speed of the escalator, along the slope
 
 var host: Node3D
 var data := {}
-var fronts := {}                     # by shop id
+var fronts := {}                     # by shop id: its first front
+var others := {}                     # and the rest of them, for a shop that takes several units
 var z_near := 6.0
 var z_far := -40.0
 var rows := 3
-var ride_z := 0.0
-var steps: Array[MultiMesh] = []
-var run := 0.0
 var above := 0.0                     # 0 on the ground floor, 1 upstairs
 var plain: Font = preload("res://kit/fonts/Righteous-Regular.ttf")
 
@@ -38,11 +36,14 @@ func build(h: Node3D, d: Dictionary) -> void:
 	var low: Array = []; var high: Array = []
 	for pinned in [true, false]:         # shops with a unit of their own first; the others fill the gaps in order
 		for s: Dictionary in d.get("shops", []):
-			var list: Array = high if int(s.get("floor", 1)) == 2 else low; var at := int(s.get("unit", 0)) - 1
+			var at := int(s.get("unit", 0)) - 1
 			if (at >= 0) != pinned: continue
-			if at < 0: at = list.find({}); at = list.size() if at < 0 else at
-			while list.size() <= at: list.append({})
-			list[at] = s
+			for level: float in s.get("floors", [1.0]):
+				var list: Array = high if int(level) == 2 else low
+				if at < 0: at = list.find({}); at = list.size() if at < 0 else at
+				for w in int(s.get("wide", 1)):         # side by side means every second number: 1 and 3 are neighbours on the left
+					while list.size() <= at + w * 2: list.append({})
+					list[at + w * 2] = s
 	for i in int(d.get("empty", 0)): low.append({})
 	while low.size() % 2: low.append({})
 	while high.size() < 2 or high.size() % 2: high.append({})
@@ -52,7 +53,14 @@ func build(h: Node3D, d: Dictionary) -> void:
 			var up := list == high
 			if up and i >= list.size(): _upper_wall(-1.0 if i % 2 == 0 else 1.0, _row_z(i)); continue
 			var f := Front.new(); add_child(f); f.position = Vector3(-HALF if i % 2 == 0 else HALF, UP if up else 0.0, _row_z(i)); f.rotation.y = PI / 2 if i % 2 == 0 else -PI / 2
-			var shop: Dictionary = list[i] if i < list.size() else {}; f.setup(host, shop, up); if not shop.is_empty(): fronts[str(shop.id)] = f
+			var shop: Dictionary = list[i] if i < list.size() else {}; f.setup(host, shop, up, fronts.has(str(shop.get("id", ""))))
+			if shop.is_empty(): continue
+			if fronts.has(str(shop.id)): others.get_or_add(str(shop.id), []).append(f)
+			else: fronts[str(shop.id)] = f
+	for id: String in others:       # one room behind all of a shop's fronts: it begins in the middle of those on its lowest floor
+		var f: Node3D = fronts[id]; var sum := f.position; var n := 1
+		for o: Node3D in others[id]: if o.upper == f.upper: sum += o.position; n += 1
+		f.room = Transform3D(f.basis, sum / n) * Transform3D(Basis.IDENTITY, Vector3(0, 0, -f.deep))
 	_sky(); _shell(); _floor(); _far_end(); _furniture()
 
 func _row_z(i: int) -> float: return -6.0 - floorf(i / 2.0) * BAY
@@ -85,8 +93,8 @@ func _shell() -> void:
 
 func _floor() -> void:
 	var m := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(HALF * 2, z_near - z_far); m.mesh = pm; m.position = Vector3(0, 0, (z_near + z_far) * 0.5); var mat := ShaderMaterial.new(); mat.shader = preload("res://mall/shaders/floor.gdshader"); var at := PackedVector4Array(); var col := PackedColorArray()
-	for id: String in fronts:
-		var f: Node3D = fronts[id]
+	var all := fronts.values(); for list: Array in others.values(): all.append_array(list)
+	for f: Node3D in all:
 		if f.upper or at.size() >= 16: continue
 		at.append(Vector4(f.position.x * 0.86, f.position.z, 0.35 if f.kind == "soon" else 0.75, 0)); col.append(Color.html(f.shop.colors[1]))
 	mat.set_shader_parameter("shops", at.size()); at.resize(16); col.resize(16); mat.set_shader_parameter("shop_at", at); mat.set_shader_parameter("shop_col", col); m.material_override = mat; add_child(m)
@@ -104,33 +112,8 @@ func _far_end() -> void:
 	Build.solid(self, Vector3(0, UP - 0.175, front - LAND * 0.5), Vector3(HALF * 2, 0.35, LAND)); Build.solid(self, Vector3(-2.76, UP + 0.53, front - 0.05), Vector3(2.1, 1.06, 0.12))
 	for x: float in [-1.67, 1.75]: Build.solid(self, Vector3(x, UP + 0.53, front - 0.05), Vector3(0.12, 1.06, 0.12))
 	for s: float in [-1.0, 1.0]: Build.post(self, Vector3(s * 5.4, 0, front - 0.5), 0.32, 4.3)
-	ride_z = front + 11.4; _put("escalator", Vector3(0, LIP, ride_z + 0.006)); Build.shade(self, Vector3(0, UNDER, ride_z - 5.0), Vector2(3.4, 9.0))
-	var slope := atan2(UP, 9.0); var length := Vector2(9.0, UP).length()
-	for lane in 2:
-		var x := 0.75 if lane == 0 else -0.75; var way := -1.0 if lane == 0 else 1.0       # keep right: the right side goes up
-		for part: Array in [[Vector3(x, -0.1, ride_z - 0.6), Vector3(1.0, 0.2, 1.24), 0.0], [Vector3(x, UP * 0.5 - 0.1 / cos(slope), ride_z - 5.7), Vector3(1.0, 0.2, length + 0.02), slope], [Vector3(x, UP - 0.1, ride_z - 10.8), Vector3(1.0, 0.2, 1.24), 0.0]]:
-			Build.solid(self, part[0], part[1], Vector3(part[2], 0, 0)).set_meta("carry", Vector3(0, 0, way * RIDE))
-		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Build.mesh_of(M + "escalator_step.glb"); mm.instance_count = 28; var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.position = Vector3(x, LIP * 0.5, ride_z); n.set_meta("at", _step.bind(lane)); add_child(n); steps.append(mm)
-	for x: float in [-1.4, 0.0, 1.4]:
-		var w := 0.48 if x == 0.0 else 0.22
-		Build.solid(self, Vector3(x, 0.45, ride_z - 0.6), Vector3(w, 1.0, 1.24)); Build.solid(self, Vector3(x, UP * 0.5 + 0.1, ride_z - 5.7), Vector3(w, 1.6, length), Vector3(slope, 0, 0)); Build.solid(self, Vector3(x, UP + 0.45, ride_z - 10.8), Vector3(w, 1.0, 1.24))
-	Build.solid(self, Vector3(0, 0.9, ride_z - 8.8), Vector3(3.0, 1.8, 5.0))          # you can't walk under the low end
+	var ride := Ride.new(); add_child(ride); ride.position = Vector3(0, 0, front + Ride.LONG); ride.setup(host)
 	var lift := Lift.new(); lift.position = Vector3(2.8, 0, front + 0.98); add_child(lift); lift.setup(host); Build.shade(self, Vector3(2.8, UNDER, front + 0.98), Vector2(2.1, 2.1), 0.35)
-
-## Walking onto an escalator: a gentle pull to the middle of the lane, so nobody hangs on the end of a railing.
-func _physics_process(dt: float) -> void:
-	if host == null or not visible or not host.can_move(): return
-	var p := to_local(host.walker.global_position); var up := p.y > UP * 0.5; var v: float = host.walker.velocity.z
-	if absf(p.x) > 1.95 or (up and (p.z > ride_z - 10.0 or p.z < ride_z - 13.0 or v < 0.5)) or (not up and (p.z < ride_z - 1.2 or p.z > ride_z + 1.6 or p.y > 0.6 or v > -0.5)): return
-	var right := -1.0 if up else 1.0; var lane := right if absf(p.x) < 0.4 else signf(p.x); var off := 0.75 * lane - p.x
-	if absf(off) > 0.03: host.walker.global_position.x += clampf(off, -1.0, 1.0) * minf(1.0, dt * 6.0) + signf(off) * minf(absf(off), dt * 0.6)
-
-func _step(i: int, lane: int) -> Transform3D: var d := i * 0.4 + (run if lane == 0 else 0.4 - run) + 0.1; return Transform3D(Basis.IDENTITY, Vector3(0, clampf((d - 1.2) / 9.0, 0.0, 1.0) * UP, -d))
-
-func _process(dt: float) -> void:
-	if not visible: return
-	run = fposmod(run + dt * RIDE * 0.89, 0.4)
-	for lane in 2: for i in 28: steps[lane].set_instance_transform(i, _step(i, lane))
 
 # ---------------------------------------------------------------- furniture
 
@@ -159,6 +142,6 @@ func _directory(p: Vector3) -> void:
 	for f in [2, 1]:
 		var head := Build.label("UPSTAIRS" if f == 2 else "GROUND FLOOR", plain, 0.8, 0.075, Color.html("f2b84b")); head.position = Vector3(0, y, 0.02); board.add_child(head); y -= 0.13
 		for s: Dictionary in data.get("shops", []):
-			if int(s.get("floor", 1)) != f or y < -0.66: continue
+			if not float(f) in s.get("floors", [1.0]) or y < -0.66: continue
 			var n := Build.label(s.name + (" (soon)" if s.soon else ""), plain, 0.92, 0.09, Color.html("fffaf1")); n.position = Vector3(0, y, 0.02); board.add_child(n); y -= 0.15
 		y -= 0.07
