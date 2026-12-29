@@ -14,6 +14,7 @@ import { h } from '../shared/dom.js';
 const d = await (await fetch('catalog.json')).json(), all = document.getElementById('all');
 for (const s of new Set(d.books.map((b) => b.shelf))) all.append(h('h2', {}, s), h('div', { class: 'row' }, d.books.filter((b) => b.shelf === s).map((b) => h('a', { class: 'book', href: b.id + '/' }, h('b', {}, b.title), h('p', {}, `${b.author}, ${b.year}`), h('p', {}, b.about))).flatMap((a, i, all) => { const b = d.books.filter((b) => b.shelf === s)[i]; return [h('div', {}, a, h('p', { class: 'dl' }, h('a', { href: `${b.id}/${b.id}.epub`, download: '' }, `Download (EPUB, ${b.kB} kB)`)))]; })));
 all.append(h('p', {}, 'All of these are in the public domain in the USA and come from ', h('a', { href: 'https://www.gutenberg.org/' }, 'Project Gutenberg'), '.'));
+if ((await fetch('../doors.json', { cache: 'no-store' }).then((r) => r.ok ? r.json() : []).catch(() => [])).includes('library') && d.members) d.members.soon = false;
 if (d.members?.name) all.append(h('p', {}, d.members.soon || !d.members.url ? `${d.members.name}: opening soon.` : h('a', { href: d.members.url }, `${d.members.name} (sign in)`)));
 </script>
 </body>

@@ -17,4 +17,4 @@ services:
     networks: [default, mall-worlds]
 networks:
   mall-worlds:
-    external: true                   # made by the worlds stack; start that one first
+    external: true                   # made by the worlds stack; start that one first, or take the networks out

@@ -7,7 +7,7 @@ A small 3D mall for `mall.thrasherop.dev`. Two floors, with escalators and a lif
 - **Block Worlds:** the list and the downloads come from a separate container, in the `worlds` repo. This repo holds the room (`room/worlds`) and its page (`site/worlds`). Test: `tests/worlds.mjs`.
 - **Putting it online:** [docs/DEPLOY.md](docs/DEPLOY.md)
 - **The 3D models:** [docs/MODELS.md](docs/MODELS.md)
-- **Shops that aren't open yet:** [docs/COMING-SHOPS.md](docs/COMING-SHOPS.md)
+- **The doors to the sign-in rooms:** [docs/SIGN-IN-ROOMS.md](docs/SIGN-IN-ROOMS.md)
 - **Cursor, menu, loading and way out:** the room kit, copied into `site/kit` and `room/kit`
 
 The mall holds no accounts, no data and nothing private. It's a static site.

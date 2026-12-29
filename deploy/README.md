@@ -18,6 +18,7 @@ Run these in this folder.
 | Open it again | `./exhibit open <name>` |
 | See which are open | `./exhibit list` |
 | Add or remove an exhibit | See [exhibits/README.md](exhibits/README.md) |
+| Open or close a door to the sign-in rooms | `./doors list`, `./doors open gallery`, `./doors close gallery` (and `library`) |
 
 **Worth backing up:** `exhibits/`. It isn't on GitHub. Everything else here can be downloaded again.
 
@@ -30,7 +31,8 @@ Run these in this folder.
 | `docker-compose.yml` | How the container runs (`compose.yaml` in the repo) |
 | `exhibits/` | Other people's art for the gallery. The container can only read it |
 | `exhibit` | The script that opens and closes exhibits |
-| `state/` | Made by that script: which exhibits are closed. The container can only read it |
+| `doors` | The script that opens and closes the doors to the sign-in rooms in Nextcloud |
+| `state/` | Made by those two scripts: which exhibits are closed, which doors are open. The container can only read it |
 | `nginx/` | If it's here: the site file and script that put the mall behind nginx |
 
 ---
@@ -83,6 +85,8 @@ Its settings (`read_only`, `cap_drop`, `no-new-privileges`) make sure of that. L
 |---|---|
 | 502 from nginx | The container isn't running: `docker compose up -d`, then read the log |
 | "port is already allocated" | Something else uses 8082. Change it in `docker-compose.yml` and in the nginx site |
+| A door says "Opening soon" | It's closed: `./doors open <door>`. People see it when they load the mall again |
+| Block Worlds' storeroom can't be reached | Its container isn't running (`~/containers/worlds`, `docker compose ps`), or `docker-compose.yml` here lacks the network `mall-worlds` |
 | Every exhibit is closed | `state/` is missing or empty. Run `./exhibit list` once |
 | An exhibit is missing | Run `./exhibit list`. If it isn't listed there either, its folder is missing its `exhibit.json` |
 | A game is still the old version | See Updating above |
