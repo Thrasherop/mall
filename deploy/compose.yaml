@@ -1,11 +1,11 @@
-# Change 8086 if that port is taken; nginx must use the same one.
+# Change 8082 if that port is taken; nginx must use the same one.
 services:
   mall:
     image: ghcr.io/thrasherop/mall:latest
     container_name: mall
     restart: unless-stopped
     ports:
-      - "127.0.0.1:8086:80"      # reachable only through nginx on the same machine
+      - "127.0.0.1:8082:80"      # reachable only through nginx on the same machine
     volumes:
       - ./state:/state:ro            # which exhibits are closed; see ./exhibit
       - ./exhibits:/srv-exhibits:ro  # the exhibits themselves; may be empty

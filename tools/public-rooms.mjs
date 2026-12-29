@@ -27,8 +27,9 @@ export function build({ R, D, shops, room, problems }) {
   for (const b of lib.books) {
     need(`library.json: ${b.id}`, b, ['title', 'author', 'year', 'shelf', 'about', 'licence', 'source']); const dir = P('library', b.id); if (!fs.existsSync(path.join(dir, 'index.html'))) { problems.push(`library.json: ${b.id}: the book isn't here (run tools/fetch-public.mjs)`); continue; }
     const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8'); if (/<script(?![^>]*src="\.\.\/\.\.\/read\/read\.js")/i.test(html)) problems.push(`library.json: ${b.id}: the book has a script of its own`); if (!/Project Gutenberg/.test(html)) problems.push(`library.json: ${b.id}: Project Gutenberg's licence text is gone`);
+    const file = path.join(dir, b.id + '.epub'); if (!fs.existsSync(file) || fs.readFileSync(file).toString('latin1', 30, 58) !== 'mimetypeapplication/epub+zip') problems.push(`library.json: ${b.id}: ${b.id}.epub is missing (run tools/fetch-public.mjs)`); else b.kB = Math.round(fs.statSync(file).size / 1000);
     fs.cpSync(dir, D('library', b.id), { recursive: true });
-    st['book:' + b.id] = { id: 'book:' + b.id, title: b.title, url: b.id + '/', about: { title: b.title, sub: `${b.author}, ${b.year}`, text: b.about, facts: [['Shelf', b.shelf], ['Licence', b.licence]], links: [{ label: 'Project Gutenberg’s page', url: b.source }] } };
+    st['book:' + b.id] = { id: 'book:' + b.id, title: b.title, url: b.id + '/', file: `${b.id}/${b.id}.epub`, about: { title: b.title, sub: `${b.author}, ${b.year}`, text: b.about, facts: [['Shelf', b.shelf], ['Licence', b.licence], ['To take home', `EPUB, ${b.kB} kB: carry it to the desk`]], links: [{ label: 'Project Gutenberg’s page', url: b.source }] } };
   }
   room_('library', { title: lib.title, members: members('library'), books: lib.books.map(({ gutenberg, source, ...b }) => b) }, st);
 

@@ -29,12 +29,13 @@ func pack_arrived(id: String, path: String, text: String) -> void:
 	var f: Node3D = hall.fronts.get(id); var d: Variant = JSON.parse_string(text)
 	if f == null or f.shut == null or not d is Dictionary or not ProjectSettings.load_resource_pack(path, false): return
 	var script: Variant = load(str(d.script)); if not script is GDScript: return
-	var zone: Node3D = script.new(); add_zone(zone, f.room_at(), d.data); f.open_up(zone)
+	var zone: Node3D = script.new(); add_zone(zone, f.room_at(), d.data); f.open_up(zone); for o: Node3D in hall.others.get(id, []): o.open_up(zone)
 	if id == sent_to: _arrive()
 
 func pack_loading(id: String, part: float) -> void:
 	var f: Node3D = hall.fronts.get(id)
 	if f: f.waiting(part)
+	for o: Node3D in hall.others.get(id, []): o.waiting(part)
 	if part < 0.0 and id == sent_to: sent_to = ""; note = ""; say()
 
 ## The room someone was sent to has come. Whoever has already walked off by themselves is left alone.

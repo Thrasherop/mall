@@ -2,14 +2,17 @@
 # Opens and closes exhibits in the public gallery, at once and without a restart.
 #   ./exhibit list      ./exhibit close <name>      ./exhibit open <name>
 # The exhibits are the folders in ./exhibits beside this script (EXHIBITS names another place).
-# It only makes or removes a small file in the folder the mall reads (STATE, normally ./state beside this script).
-# Nothing of the exhibit itself is deleted.
+# Closing only makes or removes a small file in the folder the mall reads (STATE, normally ./state beside this script).
+# Nothing of the exhibit itself is deleted. Each time it runs, it also brings exhibits/list.json up to date, which tells
+# the gallery which exhibits there are. More: exhibits/README.md
 set -e
 STATE="${STATE:-$(dirname "$0")/state}"; mkdir -p "$STATE/closed"; : > "$STATE/ready"
 EXHIBITS="${EXHIBITS:-$(dirname "$0")/exhibits}"
-known() { for d in "$EXHIBITS"/*/; do if [ -f "$d/exhibit.json" ]; then basename "$d"; fi; done; }
+known() { for d in "$EXHIBITS"/*/; do n=$(basename "$d"); if [ -f "$d/exhibit.json" ]; then case "$n" in *[!a-z0-9-]*) echo "Skipped \"$n\": a folder's name may only have small letters, digits and dashes." >&2;; *) echo "$n";; esac; fi; done; }
 # The gallery's ticket desk in Nextcloud reads the names from here.
-known > "$STATE/known.part"; mv "$STATE/known.part" "$STATE/known"
+known > "$STATE/known.part"; mv "$STATE/known.part" "$STATE/known"; known() { cat "$STATE/known"; }
+# And the gallery from here: ["one","two"]
+if [ -d "$EXHIBITS" ]; then list="[$(known | sed 's/.*/"&"/' | paste -sd, -)]"; if [ "$list" != "$(cat "$EXHIBITS/list.json" 2>/dev/null)" ]; then printf %s "$list" > "$EXHIBITS/list.part"; mv "$EXHIBITS/list.part" "$EXHIBITS/list.json"; fi; fi
 case "$1" in
   list) known | while read -r n; do if [ -e "$STATE/closed/$n" ]; then echo "closed  $n"; else echo "open    $n"; fi; done;;
   open|close)

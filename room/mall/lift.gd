@@ -22,9 +22,10 @@ func setup(h: Node3D) -> void:
 		if f == 1: Build.solid(self, Vector3(0, TOP * 0.5 - 0.02, z), Vector3(1.96, TOP - 0.04, 0.12))
 		Build.solid(self, Vector3(0, y + 2.2 + (7.9 - y - 2.2) * 0.5, z), Vector3(1.96, 7.9 - y - 2.2, 0.12))
 		var pair: Array = []
-		for s: float in [-1.0, 1.0]: var l := Build.piece(M + "lift_door.glb", {}, Vector3(0.56, 2.15, 0.05)); l.position = Vector3(s * 0.28, y, z * 0.95); add_child(l); pair.append(l)
+		for s: float in [-1.0, 1.0]: var l := Build.piece(M + "lift_door.glb", {}, Vector3(0.56, 2.15, 0.05)); l.position = Vector3(s * 0.28, y + 0.008, z * 0.95); add_child(l); pair.append(l)
 		pair.append(Build.solid(self, Vector3(0, y + 1.1, z), Vector3(1.12, 2.2, 0.1))); doors.append(pair)
-	cab = AnimatableBody3D.new(); var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(1.7, 0.2, 1.9); c.shape = b; c.position.y = -0.1; cab.add_child(c); cab.add_child(Build.piece(M + "lift_cab.glb", {}, Vector3(1.6, 0.05, 1.6))); add_child(cab)
+	cab = AnimatableBody3D.new(); var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(1.7, 0.2, 1.9); c.shape = b; c.position.y = -0.1; cab.add_child(c); var model := Build.piece(M + "lift_cab.glb", {}, Vector3(1.6, 0.05, 1.6)); model.position.y = 0.008; cab.add_child(model)      # its floor lies on the hall's, level with the tiles upstairs
+	add_child(cab)
 	for f in 2: host.add_target({"id": "lift%d" % f, "node": self, "at": Vector3(0.0, TOP * f + 1.4, 1.0 if f == 0 else -1.0), "reach": 2.8, "around": 1.7, "title": "Lift", "text": "", "verb": "call it", "act": at_door.bind(f)})
 	host.add_target({"id": "lift", "node": cab, "at": Vector3(0, 1.5, 0), "reach": 0.0, "around": 1.35, "title": "Lift", "text": "", "verb": "go up", "act": ride})
 
