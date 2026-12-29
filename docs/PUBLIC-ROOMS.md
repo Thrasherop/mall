@@ -6,7 +6,7 @@ Two rooms of the mall that need no sign-in. Everything in them is a file in `pub
 |---|---|
 | `public/library.json` | The books, in shelf order |
 | `public/gallery.json` | The pictures. Each `room` name becomes a room. |
-| `public/library/<id>/`, `public/gallery/<id>.webp` | The files themselves |
+| `public/library/<id>/`, `public/gallery/<id>.webp` | The files themselves. A book is a page to read here and `<id>.epub`, Project Gutenberg's own file, unchanged, which visitors get at the desk |
 | `exhibits/<name>/` | An exhibit: its own room, its own folder. **Never in this repo or in the image** |
 
 ## Swapping a book or picture

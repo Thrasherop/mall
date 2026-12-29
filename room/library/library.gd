@@ -87,7 +87,7 @@ func _umbrella(p: Vector3, lean: float, tint: String) -> void:
 	thing["act"] = func() -> void: var open := not roof.visible; turn.call(open); host.held.verb = "close it" if open else "open it"; create_tween().tween_property(u, "transform", over.scaled_local(Vector3.ONE * 0.56) if open else shut.scaled_local(Vector3.ONE * 0.42), 0.25); host.say()
 	thing["fold"] = func() -> void: if roof.visible: turn.call(false)
 	thing["grip"] = Vector3(0, 0, 0)
-	host.add_target({"id": "umbrella", "node": u, "at": Vector3(0, 0.05, 0), "reach": 2.4, "aim": 0.9, "title": "Umbrella", "text": "", "verb": "take it", "act": func() -> void: thing.verb = "open it"; host.take(thing.duplicate())})
+	host.add_target({"id": "umbrella", "node": u, "at": Vector3(0, 0.05, 0), "reach": 2.4, "aim": 0.9, "title": "Umbrella", "text": "", "verb": "take it", "empty_hand": true, "act": func() -> void: thing.verb = "open it"; host.take(thing.duplicate())})
 
 # ---------------------------------------------------------------- shelves
 
@@ -138,14 +138,15 @@ func _book(c: Node3D, b: Dictionary, p: Vector3, n: int) -> void:
 
 func _target(it: Node3D, b: Dictionary, face: MeshInstance3D, id: String, reach: float) -> void:
 	var sid := "book:" + str(b.id)
-	host.add_target({"id": id, "node": it, "at": Vector3(0, PAGE.y * 0.5, 0), "reach": reach, "title": str(b.title), "text": "%s, %s\n%s" % [b.author, b.year, b.about], "verb": "read",
-		"act": func() -> void: host.play({"id": sid}, face, PAGE), "info": func() -> void: if host.js: host.js.info(sid)})
+	host.add_target({"id": id, "node": it, "at": Vector3(0, PAGE.y * 0.5, 0), "reach": reach, "title": str(b.title), "text": "%s, %s\n%s" % [b.author, b.year, b.about], "verb": "take it", "empty_hand": true,
+		"act": func() -> void: host.take({"id": id, "kind": "book", "book": b.id, "node": it, "title": str(b.title), "verb": "read it", "act": func() -> void: host.play_held({"id": sid}, face, PAGE), "away": "put it back", "grip": Vector3(0, PAGE.y * 0.5, 0), "size": 0.62, "pose": Transform3D(Basis.from_euler(Vector3(-0.25, -0.3, 0.06)), Vector3(0.2, -0.33, -0.5))}),
+		"info": func() -> void: if host.js: host.js.info(sid)})
 
 # ---------------------------------------------------------------- the desk and the tube
 
 func _desk() -> void:
 	var d := _put("desk", Vector3(2.75, 0, -1.75), -PI / 2); Build.solid(self, Vector3(2.75, 0.6, -1.75), Vector3(0.95, 1.2, 2.6)); Build.shade(self, Vector3(2.75, 0, -1.75), Vector2(1.3, 2.8))
-	host.add_target({"id": "desk", "node": d, "at": Vector3(0, 1.15, 0.2), "reach": 2.6, "title": "Ask for a book", "text": "Choose from the catalogue and it comes down the tube.", "verb": "ask", "act": func() -> void: host.sound("ding", d); if host.js: host.js.choose("The catalogue", JSON.stringify(books.values().map(func(b: Dictionary) -> Dictionary: return {"id": b.id, "title": b.title, "sub": "%s, %s" % [b.author, b.year], "group": b.shelf})))})
+	host.add_target({"id": "desk", "node": d, "at": Vector3(0, 1.15, 0.2), "reach": 2.6, "title": "The desk", "text": "Ask for a book and it comes down the tube. Bring one here to take it home.", "verb": "ask", "takes": ["book"], "take_verb": "check it out", "take_act": _checkout.bind(d), "act": func() -> void: host.sound("ding", d); if host.js: host.js.choose("The catalogue", JSON.stringify(books.values().map(func(b: Dictionary) -> Dictionary: return {"id": b.id, "title": b.title, "sub": "%s, %s" % [b.author, b.year], "group": b.shelf})))})
 	tube = _put("tube_station", Vector3(HALF - 0.12, 0, -3.55), -PI / 2); Build.solid(self, Vector3(HALF - 0.5, 1.3, -3.55), Vector3(0.8, 2.6, 1.1)); for m: MeshInstance3D in tube.find_children("*", "MeshInstance3D", true, false):
 		for i in m.mesh.get_surface_count(): if m.get_surface_override_material(i) == Build.mat("glow_b", TINT): m.set_surface_override_material(i, Build.mat("glow_b", {"glow_b": "7dffc4"}))
 	_sign(tube, "sign", "BOOK POST", plain, 0.62, 0.1, "2d2438", Vector3(0, 1.86, 0.8)); Build.shade(self, Vector3(HALF - 0.6, 0, -3.55), Vector2(1.1, 1.3))
@@ -155,6 +156,7 @@ func _desk() -> void:
 ## Something was picked from the catalogue: send it down.
 func chosen(id: String) -> void:
 	if not books.has(id): return
+	if sent and host.held.get("node") == sent: host.held.from = null; sent = null      # it is in someone's hand: that one is theirs until they put it back
 	if sent: _gone(sent); sent = null
 	var b: Dictionary = books[id]; capsule.visible = true; var t := create_tween(); _whoosh()
 	t.tween_method(func(k: float) -> void: capsule.position = Vector3(drop.x, lerpf(4.9, drop.y + 0.25, k), drop.z); capsule.rotation.y = k * 5.0, 0.0, 1.0, 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -162,6 +164,14 @@ func chosen(id: String) -> void:
 	t.tween_callback(func() -> void:
 		capsule.visible = false; sent = Node3D.new(); sent.position = drop + Vector3(0, 0.03, 0.02); sent.rotation.x = -0.32; tube.add_child(sent); var face := _cover(b, 0, sent); _target(sent, b, face, "sent", 3.6)
 		sent.scale = Vector3.ONE * 0.2; create_tween().tween_property(sent, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+
+## Taking a book home: it lies down on the desk, gets its stamp, the bell rings, and the file is yours. The book itself goes back to its place.
+func _checkout(d: Node3D) -> void:
+	var h: Dictionary = host.held; var id := str(h.book); var b: Dictionary = books[id]; var n: Node3D = host.let_go(); n.reparent(d, true); host.busy = true; host.say(); var t := create_tween()
+	t.tween_property(n, "transform", Transform3D(Basis.from_euler(Vector3(-PI / 2 + 0.05, 0, 0.12)), Vector3(-0.25, 1.19, 0.28)), 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT); t.tween_interval(0.15)
+	var stamp := Build.box(Vector3(-0.21, 1.6, 0.1), Vector3(0.07, 0.1, 0.05), "walnut", TINT); d.add_child(stamp); t.tween_property(stamp, "position:y", 1.27, 0.12).set_ease(Tween.EASE_IN); t.tween_callback(func() -> void: host.sound("thud", d)); t.tween_property(stamp, "position:y", 1.65, 0.25); t.tween_callback(stamp.queue_free); t.tween_interval(0.1)
+	t.tween_callback(func() -> void: host.sound("ding", d); host.busy = false; if host.js: host.js.save("book:" + id); host.tell("%s is yours. No need to bring it back." % str(b.title).get_slice(";", 0), 6.0)); t.tween_interval(0.9)
+	t.tween_callback(func() -> void: if is_instance_valid(h.from) and h.from != null: n.reparent(h.from, true); create_tween().tween_property(n, "transform", h.was, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT) else: n.queue_free())
 
 func _gone(n: Node3D) -> void: host.targets = host.targets.filter(func(t: Dictionary) -> bool: return t.node != n); n.queue_free()
 

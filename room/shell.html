@@ -33,7 +33,7 @@ const GODOT_CONFIG = $GODOT_CONFIG;
   const plain = () => { try { localStorage.setItem('mall:view', 'list'); } catch {} location.href = base + 'list/'; };
   const room = await RoomPage({ config: GODOT_CONFIG, godot: '4.7.2', title: 'The Mall', data, stations, spot: hash.get('at') ?? came, music: { src: base + 'shared/mall.mp3', ...data.music },
     home: { label: 'Back to the mall', zone: 'Hall', act: () => window.room.onHome() },
-    keys: [['W A S D', 'walk'], ['Space', 'jump'], ['E', 'go in, play, read, look closer'], ['I', 'about a game or book'], ['F8', 'leave a game or book'], ['Esc', 'this menu, and your cursor']],
+    keys: [['W A S D', 'walk'], ['Space', 'jump'], ['E', 'go in, play, sit, take, use'], ['Q', 'put back what you carry'], ['I', 'about a game or book'], ['F8', 'leave a game or book'], ['Esc', 'this menu, and your cursor']],
     menu: [{ label: 'Plain list of shops', act: plain }],
     go: (id) => { const s = data.shops.find((s) => s.id === id), m = s?.members, url = s && (!s.soon && s.url || m && !m.soon && m.url); if (!url) return; try { sessionStorage.setItem('mall:spot', id); } catch {} window.room.gone = id; location.href = url; },     // only addresses that came with the site
     inside: hash.get('in'), onReady: async (room) => {

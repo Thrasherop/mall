@@ -23,7 +23,13 @@ async function book(b) {
   fs.writeFileSync(path.join(to, 'index.html'), html);
 }
 
+// The book as a file to take home: Project Gutenberg's own EPUB, unchanged. With its pictures, unless that makes it very big.
+async function epub(b) {
+  for (const kind of ['-images-3', '']) { const f = Buffer.from(await (await get(`https://www.gutenberg.org/cache/epub/${b.gutenberg}/pg${b.gutenberg}${kind}.epub`)).arrayBuffer()), z = unzip(f); if (z.mimetype?.toString().trim() !== 'application/epub+zip') throw new Error("that isn't an EPUB"); if (f.length > 8e6 && kind) continue; fs.writeFileSync(P('library', b.id, b.id + '.epub'), f); return f.length; }
+}
+
 for (const b of json(P('library.json')).books) if (again.includes(b.id) || !fs.existsSync(P('library', b.id, 'index.html'))) try { await book(b); console.log('book    ', b.id); } catch (e) { console.log('FAILED   ', b.id, e.message); }
+for (const b of json(P('library.json')).books) if (!fs.existsSync(P('library', b.id, b.id + '.epub'))) try { console.log('epub    ', b.id, `${Math.round(await epub(b) / 1000)} kB`); } catch (e) { console.log('FAILED   ', b.id, e.message); }
 const list = json(P('gallery.json')), todo = list.pictures.filter((p) => again.includes(p.id) || !fs.existsSync(P('gallery', p.id + '.webp')));
 if (todo.length) {
   const api = `https://commons.wikimedia.org/w/api.php?${new URLSearchParams({ action: 'query', format: 'json', prop: 'imageinfo', iiprop: 'url|size|extmetadata', iiextmetadatafilter: 'LicenseShortName|Artist', iiurlwidth: BIG, titles: todo.map((p) => p.commons).join('|') })}`, d = (await (await get(api)).json()).query, same = Object.fromEntries((d.normalized ?? []).map((n) => [n.to, n.from])), info = {};
