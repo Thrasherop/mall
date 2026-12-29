@@ -1,7 +1,6 @@
 dist/
 .cache/
 node_modules/
-package-lock.json
 room/.godot/
 room/build/
 shops.local.json
@@ -14,3 +13,8 @@ exhibits/
 deploy/exhibits/*
 !deploy/exhibits/README.md
 state/
+
+# from the room kit package, by npm ci
+site/kit/
+room/kit/
+.roomkit-local

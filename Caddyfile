@@ -58,6 +58,16 @@
 		}
 	}
 
+	# Which doors to the sign-in rooms are open: ["library","gallery"]. deploy/doors writes it; without it, none are.
+	handle /doors.json {
+		root * {$MALL_STATE:/state}
+		header Cache-Control no-store
+		@none not file /doors.json
+		header @none Content-Type application/json
+		respond @none "[]" 200
+		file_server
+	}
+
 	# Exhibits can be closed at any moment: a file in /state/closed with the exhibit's name closes it, for direct
 	# addresses too. They live outside the site's own folder, so this is the only way to them. Nothing of them is kept
 	# in any cache. If /state isn't there, all of them are closed.

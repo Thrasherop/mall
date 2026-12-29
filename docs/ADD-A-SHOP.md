@@ -23,7 +23,7 @@ Add one entry to `shops.json`. There are three kinds:
 | `url` | Must start with `https://` |
 | `room` | A folder on this site that has a `room.json` (such as `arcade`) |
 | `list` | For a room: where the plain menu leads |
-| `members` | For a room: the door at its back that leads to a sign-in site: `name`, `about`, `url`, `soon` |
+| `members` | For a room: the door at its back that leads to a sign-in site: `name`, `about`, `url`, `soon`. With `"soon": true` the server decides when it opens: [SIGN-IN-ROOMS.md](SIGN-IN-ROOMS.md) |
 | `signin` | `true` puts a "Sign-in needed" notice beside the door |
 
 Other shops fill their floor in order, left then right, and the mall grows by itself. A gap becomes a closed "Your shop here" unit. `emptyUnits` is how many "Your shop here" units follow downstairs.

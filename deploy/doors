@@ -1,0 +1,16 @@
+#!/bin/sh
+# Opens and closes the doors in the mall that lead to sign-in rooms, at once and without a restart.
+#   ./doors list      ./doors open <door>      ./doors close <door>
+# The doors are "library" (members' reading room) and "gallery" (private galleries). A closed one says "Opening soon".
+# It only writes doors.json in the folder the mall reads (STATE, normally ./state beside this script).
+set -e
+STATE="${STATE:-$(dirname "$0")/state}"; mkdir -p "$STATE"; F="$STATE/doors.json"; ALL="library gallery"
+is_open() { grep -q "\"$1\"" "$F" 2>/dev/null; }
+case "$1" in
+  list) for d in $ALL; do if is_open "$d"; then echo "open    $d"; else echo "closed  $d"; fi; done;;
+  open|close)
+    case " $ALL " in *" ${2:-?} "*) ;; *) echo "There is no door called \"$2\". Try: $0 list" >&2; exit 1;; esac
+    now=; for d in $ALL; do if { [ "$d" = "$2" ] && [ "$1" = open ]; } || { [ "$d" != "$2" ] && is_open "$d"; }; then now="$now${now:+,}\"$d\""; fi; done
+    printf '[%s]' "$now" > "$F.part"; mv "$F.part" "$F"; if [ "$1" = open ]; then echo "$2 is open."; else echo "$2 says \"Opening soon\" now."; fi;;
+  *) echo "usage: $0 list | open <door> | close <door>" >&2; exit 1;;
+esac
