@@ -52,7 +52,7 @@ The image is `ghcr.io/thrasherop/mall`, built by GitHub from the [mall repo](htt
 Two parts are kept out of the image:
 
 - **Exhibits** come from `exhibits/` here, because they're other people's work.
-- **Block Worlds** gets its downloads from a separate container, in the [worlds repo](https://github.com/Thrasherop/worlds). Without it, that shop says its storeroom can't be reached, and the rest of the mall works.
+- **Block Worlds** gets its downloads from a separate container, in the [worlds repo](https://github.com/Thrasherop/worlds) (private for now). Without it, that shop says its storeroom can't be reached, and the rest of the mall works.
 
 ### Updating
 
