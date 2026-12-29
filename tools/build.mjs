@@ -2,7 +2,7 @@
 // Puts the finished site into dist/. Needs only Node 20+.
 //   node tools/build.mjs [--fast] [--no-local]
 // shops.local.json (not committed) can override a shop's fields by id, for trying things on this computer.
-import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { createHash } from 'node:crypto';
+import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { createHash } from 'node:crypto'; import { execFileSync } from 'node:child_process';
 const ROOT = path.resolve(import.meta.dirname, '..'), R = (...p) => path.join(ROOT, ...p), D = (...p) => path.join(ROOT, 'dist', ...p);
 const FAST = process.argv.includes('--fast'), LOCAL = !process.argv.includes('--no-local');
 const json = (f) => JSON.parse(fs.readFileSync(f, 'utf8')), sha = (b) => createHash('sha256').update(b).digest('hex');
@@ -39,9 +39,11 @@ const shops = data.shops.map((s) => ({ ...s, ...local[s.id] })).map((s) => {
 const empty = Number.isInteger(data.emptyUnits) ? data.emptyUnits : 0;
 if (problems.length) { console.error('Problems in shops.json:\n' + problems.map((p) => '  - ' + p).join('\n')); process.exit(1); }
 
+const place = R('node_modules/roomkit/roomkit.mjs'); if (fs.existsSync(place)) execFileSync(process.execPath, [place], { cwd: ROOT, stdio: 'inherit' });      // the room kit from package-lock.json, or the folder it was pointed at
+if (!fs.existsSync(R('site/kit/VERSION'))) { console.error("The room kit isn't here yet: run npm ci"); process.exit(1); }
 fs.rmSync(D(), { recursive: true, force: true }); fs.cpSync(R('site'), D(), { recursive: true });
 const room = fs.existsSync(R('room/build/index.html'));
-if (fs.readFileSync(R('site/kit/VERSION'), 'utf8') !== fs.readFileSync(R('room/kit/VERSION'), 'utf8')) { console.error('site/kit and room/kit are different versions: run sync.mjs in the room kit'); process.exit(1); }
+if (fs.readFileSync(R('site/kit/VERSION'), 'utf8') !== fs.readFileSync(R('room/kit/VERSION'), 'utf8')) { console.error('site/kit and room/kit are different versions: run npm ci'); process.exit(1); }
 if (room) {
   fs.cpSync(R('room/build'), D('room'), { recursive: true, filter: (f) => !f.endsWith('.import') });
   // The engine is ~40 MB and rarely changes: give it a name made from its contents so browsers can keep it for good.

@@ -8,7 +8,7 @@ A small 3D mall for `mall.thrasherop.dev`. Two floors, with escalators and a lif
 - **Putting it online:** [docs/DEPLOY.md](docs/DEPLOY.md)
 - **The 3D models:** [docs/MODELS.md](docs/MODELS.md)
 - **The doors to the sign-in rooms:** [docs/SIGN-IN-ROOMS.md](docs/SIGN-IN-ROOMS.md)
-- **Cursor, menu, loading and way out:** the room kit, copied into `site/kit` and `room/kit`
+- **Cursor, menu, loading and way out:** the [room kit](https://github.com/Thrasherop/roomkit), a package
 
 The mall holds no accounts, no data and nothing private. It's a static site.
 
@@ -17,14 +17,17 @@ The mall holds no accounts, no data and nothing private. It's a static site.
 Needs Node 20 or newer, Caddy, and Godot 4.7.2 with web export templates (only when the hall changes).
 
 ```sh
+npm ci                                           # the room kit, and what the checks need
 GODOT=/path/to/godot sh tools/build-room.sh      # exports the 3D hall
 node tools/build.mjs                             # assembles dist/; finds the arcade in ../arcade/dist
 MALL_BIND=127.0.0.1 MALL_PORT=8130 MALL_ROOT=dist MALL_ARCADE=../arcade/dist MALL_EXHIBITS=dist-exhibits MALL_STATE=state caddy run --config Caddyfile
-npm install && node tests/check.mjs              # tries the whole mall in a headless browser
+node tests/check.mjs                             # tries the whole mall in a headless browser
 GODOT=/path/to/godot node tests/geometry.mjs     # looks for flashing surfaces and gaps, in every room and doorway
 ```
 
 With Docker: `docker build -t mall . && docker run --rm -p 8130:80 mall`
+
+The room kit (cursor, menu, walking) comes from [its own repo](https://github.com/Thrasherop/roomkit), at the exact commit in `package-lock.json`. `npm run kit -- ../roomkit` builds with a folder beside this one instead, for trying changes; `npm run kit -- released` goes back.
 
 `shops.local.json` (not committed) overrides shops by id, for example to point the Arcade at a copy on this computer.
 

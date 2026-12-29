@@ -13,3 +13,6 @@ deploy
 exhibits
 dist-exhibits
 state
+site/kit
+room/kit
+.roomkit-local

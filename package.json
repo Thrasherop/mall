@@ -2,6 +2,19 @@
   "name": "mall",
   "private": true,
   "type": "module",
-  "scripts": { "build": "node tools/build.mjs", "check": "node tests/check.mjs", "geometry": "node tests/geometry.mjs", "use": "node tests/use.mjs" },
-  "devDependencies": { "puppeteer-core": "^24.0.0", "sharp": "^0.35.0" }
+  "scripts": {
+    "postinstall": "roomkit",
+    "kit": "roomkit",
+    "build": "node tools/build.mjs",
+    "check": "node tests/check.mjs",
+    "geometry": "node tests/geometry.mjs",
+    "use": "node tests/use.mjs"
+  },
+  "dependencies": {
+    "roomkit": "github:Thrasherop/roomkit#v1.9.0"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^24.0.0",
+    "sharp": "^0.35.0"
+  }
 }

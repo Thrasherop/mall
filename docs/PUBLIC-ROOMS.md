@@ -12,7 +12,7 @@ Two rooms of the mall that need no sign-in. Everything in them is a file in `pub
 ## Swapping a book or picture
 
 1. Change its line in the list. A book needs its Project Gutenberg number, a picture its Wikimedia Commons file name.
-2. `npm install && node tools/fetch-public.mjs`. It fetches what's missing, slowly, because Commons limits requests. Give it an id to fetch that one again.
+2. `npm ci && node tools/fetch-public.mjs`. It fetches what's missing, slowly, because Commons limits requests. Give it an id to fetch that one again.
 3. Build. Shelves, rooms and hanging places are worked out from the list.
 
 The build stops if anything lacks a maker, a source, a licence or its files, or if a picture still has hidden data such as a location.

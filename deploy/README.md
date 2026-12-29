@@ -63,7 +63,7 @@ Nothing updates by itself. A new version arrives when you pull it.
 **A game was updated?** Its new version has to reach the mall's image first:
 
 1. Merge the update in the [arcade repo](https://github.com/Thrasherop/arcade) and wait for its build.
-2. In the mall repo on GitHub: Actions > Build and push image > Run workflow.
+2. In the mall repo on GitHub, merge the pull request "Arcade build-…". It appears within a day, or at once with Actions > Look for a new arcade > Run workflow. Wait for the build.
 3. Update here.
 
 **Going back to an older version:** every build is also tagged with its commit id. In `docker-compose.yml`, replace `latest` with that id and run `docker compose up -d`.

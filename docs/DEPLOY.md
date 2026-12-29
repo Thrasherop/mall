@@ -12,7 +12,7 @@
 7. `sudo nginx -t`, then `sudo systemctl reload nginx`.
 8. Check from a computer: `node tests/check.mjs https://mall.thrasherop.dev`
 
-**A game was updated?** The arcade publishes a new image, but the mall keeps the one it was built with. Run the mall's workflow again ("Run workflow"), then update the container.
+**A game was updated?** The arcade publishes a new image, but the mall is pinned to one exact build of it, in the `Dockerfile`. Once a day a workflow proposes a newer one as a pull request (or at once: Actions, Look for a new arcade, Run workflow). Merge it, wait for the mall's build, then update the container. By hand, or to go back: `node tools/arcade.mjs --apply build-<number>`.
 
 **Saved games** belong to `mall.thrasherop.dev`. That's why `arcade.thrasherop.dev` redirects instead of being a second copy. Saves from `orrery.thrasherop.dev` don't carry over.
 

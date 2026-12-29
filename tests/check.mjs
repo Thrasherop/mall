@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Opens the mall in a headless browser and tries everything a visitor would. Needs the arcade under /arcade/.
-//   npm install && node tests/check.mjs [http://localhost:8130]
+//   npm ci && node tests/check.mjs [http://localhost:8130]
 // MALL_STATE=<the state folder> also closes and opens an exhibit, and the door to a sign-in room.
 // The cursor has its own test in the room kit (tests/cursor.mjs). Screenshots go to tests/shots/.
 import fs from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import path from 'node:path'; import puppeteer, { KnownDevices } from 'puppeteer-core';
