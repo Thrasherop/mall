@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Looks for faults in the shape of the mall, with every room loaded behind its shopfront. No browser needed, only Godot:
-//   GODOT=<Godot 4.7.2> node tests/geometry.mjs [dist] [the arcade's dist] [--skip <shop id>] [--all]
+//   GODOT=<Godot 4.7.2> node tests/geometry.mjs [dist] [the arcade's dist, or else the one the mall was built with] [--skip <shop id>] [--all]
 // 1. Flashing: two faces in (nearly) the same place, which a visitor can see from somewhere. The graphics card then picks
 //    one or the other, differently for every step.
 // 2. Holes: places a visitor can look through and see nothing, or the sky where no window is.
 // 3. The camera: standing as close to a wall as one can get, it must not look through it.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawnSync } from 'node:child_process';
-const ROOT = path.resolve(import.meta.dirname, '..'), args = process.argv.slice(2), ALL = args.includes('--all'), skip = args.filter((a, i) => args[i - 1] === '--skip'), dirs = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--skip'), dist = path.resolve(dirs[0] ?? path.join(ROOT, 'dist')), arcade = path.resolve(dirs[1] ?? path.join(ROOT, '../arcade/dist'));
+const ROOT = path.resolve(import.meta.dirname, '..'), args = process.argv.slice(2), ALL = args.includes('--all'), skip = args.filter((a, i) => args[i - 1] === '--skip'), dirs = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--skip'), dist = path.resolve(dirs[0] ?? path.join(ROOT, 'dist')), last = path.join(ROOT, '.cache/arcade'), arcade = path.resolve(dirs[1] ?? (fs.existsSync(last) ? fs.readFileSync(last, 'utf8').trim() : path.join(ROOT, '../arcade/dist')));      // without a folder: the one the mall was last built with
+{ const shop = JSON.parse(fs.readFileSync(path.join(dist, 'mall.json'), 'utf8')).shops.find((s) => s.room === 'arcade'); if (shop && !skip.includes(shop.id)) { const f = path.join(arcade, 'catalog.json'), doors = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).layout?.doors?.length ?? 1 : 0, need = (shop.floors ?? [1]).length * (shop.wide ?? 1); console.log(`     the arcade: ${arcade}`); if (doors !== need) { console.error(doors ? `That arcade has ${doors} door${doors === 1 ? '' : 's'}, but shops.json gives it ${need}. It is another version: name the right folder, or use --skip ${shop.id}.` : 'There is no built arcade there. Name its dist folder, or use --skip ' + shop.id + '.'); process.exit(2); } } }
 
 // What is allowed, and why. A line here needs a reason that holds for every visitor.
 const SKY = /roof_bay|end_wall/;                    // the glass roof and the fan windows: the only places the sky may be seen through

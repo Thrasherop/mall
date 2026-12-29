@@ -57,6 +57,7 @@ if (room) {
 } else console.log('  note: room/build is missing, so only the plain menu is included (run tools/build-room.sh)');
 fs.writeFileSync(D('mall.json'), JSON.stringify({ title: data.title, room, shops, empty, music: fs.existsSync(R('site/shared/mall-music.json')) ? json(R('site/shared/mall-music.json')) : null }));
 
+fs.mkdirSync(R('.cache'), { recursive: true }); if (ARCADE) fs.writeFileSync(R('.cache/arcade'), ARCADE);      // for tests/geometry.mjs
 await import('./public-rooms.mjs').then((m) => m.build({ R, D, shops, room, problems }));
 // Exhibits aren't part of the site. If there are any on this computer, they are made ready beside it.
 if (LOCAL) { const x = await (await import('./exhibits.mjs')).ready(); problems.push(...x.problems); if (x.list.length) console.log(`  exhibits, only here: ${x.list.join(', ')}`); }

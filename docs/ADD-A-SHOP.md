@@ -32,7 +32,7 @@ Then `node tools/build.mjs`. It stops with a clear message if something is wrong
 
 **A room needs a front that opens:** the part of its model that blocks the way must be a separate piece named `backdrop`. The arcade, library, gallery and block fronts have one. While the room loads, the doorway shows how far it is.
 
-**Check the walls:** `GODOT=/path/to/godot node tests/geometry.mjs dist ../arcade/dist` (after a build, two minutes). It builds the mall with every room in place and lists surfaces that flash because two of them lie in the same plane, holes one can look through, and walls the camera can look into. It finds new rooms, floors and shop orders by itself. Each line says which two parts, where, and from where they can be seen. `--skip arcade` leaves a shop out, `--all` shows every line.
+**Check the walls:** `GODOT=/path/to/godot node tests/geometry.mjs` (after a build, two minutes; it uses the arcade the mall was built with, and says which). It builds the mall with every room in place and lists surfaces that flash because two of them lie in the same plane, holes one can look through, and walls the camera can look into. It finds new rooms, floors and shop orders by itself. Each line says which two parts, where, and from where they can be seen. `--skip arcade` leaves a shop out, `--all` shows every line.
 
 - Let each place have one surface. A room starts exactly at its z = 0 and has its own floor up to there; the shopfront brings the sides and ceiling of the way in.
 - Something flat on a wall or floor should stand out by 6 mm where it can be seen from across the hall, 4 mm inside a room. What stands on a floor may reach a little way into it.
