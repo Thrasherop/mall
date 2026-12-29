@@ -11,6 +11,11 @@ var host: Node3D
 var lifts: Array[Node] = []
 var ways := {}                       # where the capsule fits, by [x, y, z] in steps of the grid
 var probe := PhysicsShapeQueryParameters3D.new()
+var high := 1.7                      # of the visitor, from the walker itself
+var jumps := PackedFloat32Array()    # places to stand, and how far up a jump goes there: x, y, z, metres
+var lost: Array = []                 # places from which one falls out of the building
+var stuck: Array = []                # places on an escalator where something is in the way
+var perches: Array[Vector3] = []     # and where one can only stand after a jump
 
 func _init() -> void: _run.call_deferred()
 
@@ -31,6 +36,7 @@ func _run() -> void:
 		var f: Node3D = host.hall.fronts[s.id]
 		if info.get("own", false): var room: Node3D = load(str(info.script)).new(); host.add_zone(room, f.room_at(), d); f.open_up(room)      # straight from room/, so it needn't be exported first
 		else: host.pack_arrived(s.id, at + "/" + str(info.pack), JSON.stringify({"script": info.script, "data": d}))
+		if "boxes" in host.zones[-1]: _boxes(host.zones[-1], at)
 		if f.shut != null: printerr("The room for %s could not be opened" % s.id); quit(1); return
 		if s.id == "worlds":
 			var zone: Node3D = host.zones[-1]; var list: Array = []
@@ -44,9 +50,15 @@ func _run() -> void:
 	for l in lifts: l.ride()
 	await _wait(3.0); _write("lift between floors"); await _wait(4.5); _write("lift upstairs"); quit()
 
+## The arcade fetches each game's own cabinet in the browser. Here they come straight from its folder.
+func _boxes(room: Node3D, at: String) -> void:
+	while not room.boxes.is_empty():
+		var b: Dictionary = room.boxes.pop_back(); var bytes := FileAccess.get_file_as_bytes(at + "/" + str(b.url)); if bytes.is_empty(): printerr("%s could not be opened" % b.url)
+		room._arrived(b, room._model(bytes) if not bytes.is_empty() else null)
+
 # ---------------------------------------------------------------- where people can be
 
-func _fits(p: Vector3) -> bool: probe.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, 0.9, 0)); return host.get_world_3d().direct_space_state.intersect_shape(probe, 1).is_empty()
+func _fits(p: Vector3) -> bool: probe.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, high * 0.5 + 0.05, 0)); return host.get_world_3d().direct_space_state.intersect_shape(probe, 1).is_empty()
 func _ground(p: Vector3) -> bool: return not host.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.3, 0), p + Vector3(0, -0.2, 0), 0xFFFFFFFF, [host.walker.get_rid()])).is_empty()
 
 func _spread(from: Vector3) -> void:
@@ -61,18 +73,47 @@ func _spread(from: Vector3) -> void:
 ## Everywhere one can walk to from the start, by lift and by escalator (any floor that carries, see kit/walker.gd). Nothing here knows
 ## where shops, lifts or escalators are, so a new order or a new room needs no changes.
 func _eyes() -> Array[Vector3]:
-	var s := CapsuleShape3D.new(); s.radius = 0.3; s.height = 1.7; probe.shape = s; probe.exclude = [host.walker.get_rid()]; ways = {}; var eyes: Array[Vector3] = []; var up := Vector3(0, host.walker.EYE, 0)
+	var s: CapsuleShape3D = (host.walker.find_children("*", "CollisionShape3D", true, false)[0] as CollisionShape3D).shape.duplicate(); high = s.height; probe.shape = s; probe.exclude = [host.walker.get_rid()]; ways = {}; stuck.clear(); var eyes: Array[Vector3] = []; var up := Vector3(0, host.walker.EYE, 0)
 	_spread(host.home_spot.origin * Vector3(1, 0, 1))
 	for b: Node in host.find_children("*", "StaticBody3D", true, false):
 		if not b.has_meta("carry"): continue
 		var long: Vector3 = ((b.get_child(0) as CollisionShape3D).shape as BoxShape3D).size; var n := ceili(long.z)
-		for i in n + 1: eyes.append(b.global_transform * Vector3(0, long.y * 0.5, (float(i) / n - 0.5) * long.z) + up)
+		for i in n + 1:
+			var on: Vector3 = b.global_transform * Vector3(0, long.y * 0.5, (float(i) / n - 0.5) * long.z); eyes.append(on + up); if not _fits(on + Vector3(0, 0.2, 0)): stuck.append([on.x, on.y, on.z])
 		for e: float in [-0.5, 0.5]:                                                       # and the floors at both its ends
 			for more: float in [0.5, 1.0, 1.5]: var p: Vector3 = b.global_transform * Vector3(0, long.y * 0.5, e * long.z + signf(e) * more); _spread(Vector3(p.x, snappedf(p.y, 0.1), p.z))
 	for l in lifts:
 		for x: float in [-0.4, 0.4]: for z: float in [-0.5, 0.5]: eyes.append(l.cab.global_position + Vector3(x, 0, z) + up)
 	for p: Vector3 in ways: eyes.append(p + up)
-	return eyes
+	_leap(eyes, up); return eyes
+
+## A jump: from everywhere one can stand, straight up as far as it goes, and then on through the air to wherever that leads. Counts a
+## little more than the walker can really do, so what isn't found here can't be reached.
+const AIR := 0.25
+var _free := {}
+func _spot(c: Vector3i) -> Vector3: return Vector3(c.x * GRID, c.y * AIR, c.z * GRID)
+func _airy(c: Vector3i) -> bool:
+	if not _free.has(c): _free[c] = _fits(_spot(c))
+	return _free[c]
+func _leap(eyes: Array[Vector3], up: Vector3) -> void:
+	var space: PhysicsDirectSpaceState3D = host.get_world_3d().direct_space_state; var most: float = host.walker.JUMP * host.walker.JUMP / host.walker.GRAVITY * 0.5; jumps.clear(); lost.clear(); perches.clear()
+	for e in eyes.duplicate():
+		var p: Vector3 = e - up; probe.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, high * 0.5 + 0.05, 0)); probe.motion = Vector3(0, most, 0); var rise := space.cast_motion(probe)[0] * most; probe.motion = Vector3.ZERO; jumps.append_array([e.x, e.y, e.z, rise + 0.05])
+		if rise > 0.3 and (roundi(p.x / GRID) + roundi(p.z / GRID)) % 2 == 0: eyes.append(e + Vector3(0, rise, 0))
+	var best := {}; var todo: Array[Vector3i] = []; _free.clear()
+	for p: Vector3 in ways: var c := Vector3i(roundi(p.x / GRID), ceili(p.y / AIR - 0.01), roundi(p.z / GRID)); best[c] = p.y + most + AIR; todo.append(c)
+	while not todo.is_empty():
+		var c: Vector3i = todo.pop_back(); var p: Vector3 = _spot(c); var apex: float = best[c]
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.3, 0), p + Vector3(0, -40, 0), 0xFFFFFFFF, [host.walker.get_rid()]))
+		if hit.is_empty(): lost.append([p.x, p.y, p.z]); continue
+		if p.y - hit.position.y < AIR + 0.02:
+			if p.y + most > apex: apex = p.y + most; best[c] = apex
+			if not ways.has(Vector3(p.x, snappedf(hit.position.y, 0.1), p.z)) and perches.size() < 4000: perches.append(Vector3(p.x, p.y, p.z))
+		for d: Vector3i in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(0, 1, 0), Vector3i(0, -1, 0)]:
+			var q := c + d
+			if q.y * AIR > apex or best.get(q, -INF) >= apex or not _airy(q): continue
+			best[q] = apex; todo.append(q)
+	for i in perches.size(): if i % 3 == 0: eyes.append(perches[i] + up)
 
 ## As close to walls as the capsule goes: eyes there must not see through the wall (see "near" in kit/walker.gd).
 func _touching() -> PackedFloat32Array:
@@ -81,7 +122,7 @@ func _touching() -> PackedFloat32Array:
 		for i in 8:
 			var d := Vector3(0.75, 0, 0).rotated(Vector3.UP, TAU * i / 8.0); probe.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, 0.9, 0)); probe.motion = d; var k := space.cast_motion(probe); probe.motion = Vector3.ZERO
 			if k[0] > 0.999: continue
-			var q := p + d * k[0]; probe.shape.radius = 0.295; var ok := _fits(q); probe.shape.radius = 0.3; if not ok: continue      # what one already touches doesn't stop such a move
+			var q := p + d * k[0]; probe.shape.radius = 0.295; var ok := _fits(q); probe.shape.radius = 0.3; if not ok or _fits(q + d.normalized() * 0.04): continue      # what one already touches doesn't stop such a move, and it must really be blocked
 			var e := q + Vector3(0, host.walker.EYE, 0); l.append_array([e.x, e.y, e.z, d.x, d.z])
 	return l
 
@@ -136,7 +177,7 @@ func _write(state: String, missing: PackedStringArray = []) -> void:
 	for f in host.hall.get_children(): if "deep" in f and "kind" in f: doors.append({"id": f.shop.get("id", ""), "kind": f.kind, "upper": f.upper, "deep": f.deep, "at": [f.global_position.x, f.global_position.y, f.global_position.z], "out": [f.global_basis.z.x, 0, f.global_basis.z.z]})
 	var file := out + "/" + state.replace(" ", "-"); var b := FileAccess.open(file + ".bin", FileAccess.WRITE); b.store_buffer(data.to_byte_array()); b.close()
 	var touch := _touching() if state != "doors" else PackedFloat32Array()
-	var j := FileAccess.open(file + ".json", FileAccess.WRITE); j.store_string(JSON.stringify({"state": state, "missing": missing, "lifts": lifts.map(func(l: Node3D) -> Array: return [l.global_position.x, l.global_position.y, l.global_position.z]), "near": host.walker.cam.near, "far": host.walker.cam.far, "things": things, "views": views, "shown": shown, "doors": doors, "touching": Array(touch)})); j.close()
+	var j := FileAccess.open(file + ".json", FileAccess.WRITE); j.store_string(JSON.stringify({"state": state, "missing": missing, "lifts": lifts.map(func(l: Node3D) -> Array: return [l.global_position.x, l.global_position.y, l.global_position.z]), "near": host.walker.cam.near, "far": host.walker.cam.far, "things": things, "views": views, "shown": shown, "doors": doors, "touching": Array(touch), "jumps": Array(jumps), "lost": lost.slice(0, 200), "stuck": stuck, "eye": host.walker.EYE, "high": high})); j.close()
 	print("%s: %d surfaces, %d triangles, %d places to stand" % [state, things.size(), data.size() / 9, eyes.size()])
 
 func _flat(l: Label3D) -> Array:

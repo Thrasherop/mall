@@ -13,6 +13,7 @@ const UP := 4.6                      # the upper floor
 const EDGE := 3.8                    # where the upper walkways end
 const FAR := 16.0                    # the court at the far end, with escalators and lift
 const LAND := 5.0                    # depth of the upper landing
+const NOSE := 0.135                  # its edge is rounded that far in: the walkways run on up to where it is flat, or one looks into them from below
 const LIP := 0.008                   # tiles, and the plates of lift and escalators, lie this much above the slab they rest on
 const UNDER := -0.008                # and a shadow under one of those must lie lower than Build.shade() puts it
 
@@ -77,7 +78,7 @@ func _shell() -> void:
 		var z := z_near - BAY * (b + 0.5); _put("roof_bay", Vector3(0, 0, z)); var plain_bay := b == 0 or b > rows
 		for s: float in [-1.0, 1.0]:
 			var t := 0.0 if s < 0 else PI; var g := _put("gallery_bay", Vector3(0, 0, z), t)
-			if b == bays - 1: g.scale.z = (BAY - LAND) / BAY; g.position.z = z_far + LAND + (BAY - LAND) * 0.5       # the landing takes over from here
+			if b == bays - 1: var long_ := BAY - LAND + NOSE; g.scale.z = long_ / BAY; g.position.z = z_far + LAND - NOSE + long_ * 0.5       # the landing takes over from here
 			if plain_bay: _put("wall_bay", Vector3(0, 0, z), t); Build.solid(self, Vector3(s * (HALF + 0.05), 2.1, z), Vector3(0.5, 4.3, BAY)); _upper_wall(s, z)
 	for r in rows + 1:
 		for s: float in [-1.0, 1.0]: var z := -2.0 - BAY * r; _put("pillar", Vector3(s * (HALF - 0.1), 0, z), -s * PI / 2); Build.solid(self, Vector3(s * (HALF - 0.1), 2.1, z), Vector3(0.32, 4.24, 0.62)); add_child(Build.box(Vector3(s * (HALF - 0.05), UP + 1.38, z), Vector3(0.3, 2.76, 0.62), "cream")); add_child(Build.box(Vector3(s * (HALF - 0.07), UP + 2.6, z), Vector3(0.36, 0.1, 0.68), "brass"))
@@ -88,6 +89,7 @@ func _shell() -> void:
 	for e: Array in [[z_near, PI, 0.2], [z_far, 0.0, -0.2]]:
 		var w := _put("end_wall", Vector3(0, 0, e[0]), e[1]); var at := w.find_child("sign", true, false) as Node3D; var l := Build.label(str(data.get("title", "The Mall")).to_upper(), plain, 5.4, 0.6, Color.html("ffd98a"), 1.1); l.position = (at.position if at else Vector3(0, 3.7, 0.12)) + Vector3(0, 0, 0.03); w.add_child(l)
 		Build.solid(self, Vector3(0, 5, e[0] + e[2] * 0.65), Vector3(HALF * 2 + 1, 10, 0.5)); Build.solid(self, Vector3(0, 6.6, e[0] - e[2]), Vector3(1.9, 1.9, 0.5))      # the wall and its clock
+		for s: float in [-1.0, 1.0]: Build.solid(self, Vector3(s * 5.68, UP * 0.5, e[0] - e[2] * 0.72), Vector3(0.74, UP - 0.02, 0.29))      # its two pilasters
 	Build.solid(self, Vector3(0, 10.4, mid), Vector3(HALF * 2 + 1, 0.5, long))
 	for s: float in [-1.0, 1.0]: add_child(Build.box(Vector3(s * (HALF + 0.125), 4.3775, mid), Vector3(0.23, 0.365, long), "cream"))      # between the shopfronts and the floor above them
 
@@ -102,7 +104,7 @@ func _floor() -> void:
 
 	# upstairs: tiles too, or the bright cream floor runs into the walls
 	var tiles := ShaderMaterial.new(); tiles.shader = preload("res://mall/shaders/upper_floor.gdshader"); var front := z_far + LAND
-	for q: Array in [[-HALF, -EDGE - 0.12, z_near, front], [EDGE + 0.12, HALF, z_near, front], [-HALF, HALF, front - 0.1, z_far]]:
+	for q: Array in [[-HALF, -EDGE - 0.12, z_near, front - 0.1], [EDGE + 0.12, HALF, z_near, front - 0.1], [-HALF, HALF, front - 0.1, z_far]]:
 		var u := MeshInstance3D.new(); var up := PlaneMesh.new(); up.size = Vector2(q[1] - q[0], q[2] - q[3]); u.mesh = up; u.position = Vector3((q[0] + q[1]) * 0.5, UP + LIP, (q[2] + q[3]) * 0.5); u.material_override = tiles; add_child(u)
 
 # ---------------------------------------------------------------- the far end: escalators, lift, landing
@@ -110,7 +112,7 @@ func _floor() -> void:
 func _far_end() -> void:
 	var front := z_far + LAND; _put("landing", Vector3(0, 0, front))
 	Build.solid(self, Vector3(0, UP - 0.175, front - LAND * 0.5), Vector3(HALF * 2, 0.35, LAND)); Build.solid(self, Vector3(-2.76, UP + 0.53, front - 0.05), Vector3(2.1, 1.06, 0.12))
-	for x: float in [-1.67, 1.75]: Build.solid(self, Vector3(x, UP + 0.53, front - 0.05), Vector3(0.12, 1.06, 0.12))
+	for x: float in [-1.67, 1.75, 3.8]: Build.solid(self, Vector3(x, UP + 0.53, front - 0.14 if x > 3.0 else front - 0.05), Vector3(0.12, 1.06, 0.12))
 	for s: float in [-1.0, 1.0]: Build.post(self, Vector3(s * 5.4, 0, front - 0.5), 0.32, 4.3)
 	var ride := Ride.new(); add_child(ride); ride.position = Vector3(0, 0, front + Ride.LONG); ride.setup(host)
 	var lift := Lift.new(); lift.position = Vector3(2.8, 0, front + 0.98); add_child(lift); lift.setup(host); Build.shade(self, Vector3(2.8, UNDER, front + 0.98), Vector2(2.1, 2.1), 0.35)
@@ -119,7 +121,7 @@ func _far_end() -> void:
 
 func _furniture() -> void:
 	var fz := -6.0 - BAY * minf(1, rows - 1)
-	_put("fountain", Vector3(0, 0, fz)); Build.shade(self, Vector3(0, 0, fz), Vector2(5.4, 5.4)); Build.post(self, Vector3(0, 0, fz), 2.5, 0.52); Build.post(self, Vector3(0, 0, fz), 0.45, 3.2)
+	_put("fountain", Vector3(0, 0, fz)); Build.shade(self, Vector3(0, 0, fz), Vector2(5.4, 5.4)); Build.post(self, Vector3(0, 0, fz), 2.5, 0.52); Build.post(self, Vector3(0, 0, fz), 0.45, 3.2); Build.post(self, Vector3(0, 1.29, fz), 1.12, 0.36); Build.post(self, Vector3(0, 2.11, fz), 0.77, 0.34)
 	for m: MeshInstance3D in find_children("water*", "MeshInstance3D", true, false):
 		var w := ShaderMaterial.new(); w.shader = preload("res://mall/shaders/water.gdshader"); m.material_override = w
 	for s: float in [-1.0, 1.0]:

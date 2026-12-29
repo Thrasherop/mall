@@ -14,6 +14,6 @@ GPT-6.3 Astra (medium) made every model in `room/mall/models`, as Blender script
 
 The scripts and briefs are kept outside this repo. The files hold no textures, only named colours, which `room/kit/build.gd` fills in. That's how one general front can be any shop.
 
-To change a piece, replace its `.glb`: same file name, same size, front facing +Z, origin on the floor. Named points (`sign`, `poster`, `text`, `face`) tell the code where lettering goes.
+To change a piece, replace its `.glb`: same file name, same size, front facing +Z, origin on the floor. Named points (`sign`, `poster`, `text`, `face`) tell the code where lettering goes. Then run `tests/geometry.mjs`: in some pieces a few corners were moved by hand so that nothing gapes or flashes, and a new export brings the old ones back.
 
 The arcade's cabinets, walls, arch, rotunda and Orrery machine are Astra's too, in the arcade repo.
