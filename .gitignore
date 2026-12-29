@@ -10,4 +10,7 @@ dist-exhibits/
 # other people's work, never part of this repo (docs/PUBLIC-ROOMS.md)
 exhibits/
 !deploy/exhibit
+!deploy/exhibits/
+deploy/exhibits/*
+!deploy/exhibits/README.md
 state/

@@ -30,7 +30,7 @@ One exhibit is one folder in `exhibits/`, with small letters, digits and dashes 
   "pictures": [ { "id": "01", "title": "", "text": "" } ] }
 ```
 
-`node tools/exhibits.mjs` checks them and puts them ready in `dist-exhibits/`. To take one down for good, delete its folder on the server.
+`node tools/exhibits.mjs` checks them and puts them ready in `dist-exhibits/`. To take one down for good, delete its folder on the server and run `./exhibit list`. All the steps are in [deploy/exhibits/README.md](../deploy/exhibits/README.md).
 
 **Closing one takes effect at once, without a build or restart:**
 
