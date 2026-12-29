@@ -126,17 +126,52 @@ func _furniture() -> void:
 		for at: Vector2 in [Vector2(5.4, 4.4), Vector2(4.9, z_far + 12.0)]: _put("planter_palm", Vector3(s * at.x, 0, at.y), s * 0.7 + at.y); Build.post(self, Vector3(s * at.x, 0, at.y), 0.74, 0.62); Build.post(self, Vector3(s * at.x, 0, at.y), 0.18, 3.0); Build.shade(self, Vector3(s * at.x, 0, at.y), Vector2(1.7, 1.7))
 		_bench(Vector3(s * 2.6, 0, fz + 5.0), -s * PI / 2); _bench(Vector3(s * 6.3, UP, fz - 1.0 - BAY * 1.5), -s * PI / 2)
 		for dz: float in [3.3, -3.6]: _put("lamp", Vector3(s * 3.4, 0, fz + dz)); Build.post(self, Vector3(s * 3.4, 0, fz + dz), 0.2, 3.0); Build.shade(self, Vector3(s * 3.4, 0, fz + dz), Vector2(0.6, 0.6))
-		_low(Vector3(s * 6.2, 0, 1.6), PI / 2); _low(Vector3(s * 5.9, UP, 2.0), 0.0); _put("bin", Vector3(s * 6.3, 0, -0.6)); Build.post(self, Vector3(s * 6.3, 0, -0.6), 0.3, 0.9)
-	_put("cart", Vector3(-4.6, 0, fz - 4.4), 0.9); Build.solid(self, Vector3(-4.6, 0.7, fz - 4.4), Vector3(1.8, 1.4, 1.0), Vector3(0, 0.9, 0)); Build.shade(self, Vector3(-4.6, 0, fz - 4.4), Vector2(2.1, 1.6))
+		_low(Vector3(s * 6.2, 0, 1.6), PI / 2); _low(Vector3(s * 5.9, UP, 2.0), 0.0); _bin(_put("bin", Vector3(s * 6.3, 0, -0.6))); Build.post(self, Vector3(s * 6.3, 0, -0.6), 0.3, 0.9)
+	_pretzels(_put("cart", Vector3(-4.6, 0, fz - 4.4), 0.9)); _wishes(fz); Build.solid(self, Vector3(-4.6, 0.7, fz - 4.4), Vector3(1.8, 1.4, 1.0), Vector3(0, 0.9, 0)); Build.shade(self, Vector3(-4.6, 0, fz - 4.4), Vector2(2.1, 1.6))
 	var colors := [{"main": "0f7f86", "accent": "f2b84b"}, {"main": "e2608f", "accent": "fffaf1"}, {"main": "2d2438", "accent": "d9a441"}]
 	for i in rows: _put("banner", Vector3(0, 8.9, -2.0 - BAY * i), 0.0, colors[i % 3])
 	_directory(Vector3(4.5, 0, -0.5))
 
-func _bench(p: Vector3, turn: float) -> void: _put("bench", p, turn); Build.solid(self, p + Vector3(0, 0.23, 0), Vector3(1.9, 0.46, 0.6), Vector3(0, turn, 0)); Build.shade(self, p, Vector2(0.9, 2.1))
+func _bench(p: Vector3, turn: float) -> void: host.add_seat(_put("bench", p, turn), [Vector3(-0.45, 0.48, 0), Vector3(0.45, 0.48, 0)]); Build.solid(self, p + Vector3(0, 0.23, 0), Vector3(1.9, 0.46, 0.6), Vector3(0, turn, 0)); Build.shade(self, p, Vector2(0.9, 2.1))
+# ---------------------------------------------------------------- things to use
+
+func _bin(b: Node3D) -> void:
+	host.add_target({"id": "bin", "node": b, "at": Vector3(0, 0.9, 0), "reach": 2.3, "aim": 0.85, "title": "Bin", "text": "", "verb": "", "takes": ["can", "pretzel"], "take_verb": "throw it away", "take_act": func() -> void: host.discard(b.to_global(Vector3(0, 0.75, 0))); host.sound("thud", b)})
+
+## Take a pretzel, three bites, and a new one lies in the cart a little later.
+func _pretzels(cart: Node3D) -> void:
+	var give := func() -> void:
+		for i in range(1, 7):
+			var z := cart.find_child("pretzel_%d" % i, true, false) as Node3D
+			if z == null or not z.visible: continue
+			var from := z.get_parent(); var was := z.transform; var left := [3]
+			var back := func(_n: Node3D) -> void: if z.get_parent() != from: z.reparent(from, false)
+			var spent := func(n: Node3D) -> void: back.call(n); z.transform = was; z.visible = false; get_tree().create_timer(20.0).timeout.connect(func() -> void: z.visible = true)
+			var bite := func() -> void:
+				left[0] -= 1; host.sound("bite", z)
+				if left[0] > 0: create_tween().tween_property(z, "scale", z.scale * 0.8, 0.15)
+				else: host.tell("All gone. Delicious."); spent.call(host.let_go())
+			host.take({"id": "pretzel", "kind": "pretzel", "node": z, "title": "Pretzel", "verb": "take a bite", "act": bite, "spent": spent, "size": 0.36, "pose": Transform3D(Basis.from_euler(Vector3(1.0, 0.3, 0)), Vector3(0.15, -0.13, -0.36))}); return
+		host.tell("Sold out. The next ones are in the oven.")
+	host.add_target({"id": "pretzels", "node": cart, "at": Vector3(0, 1.3, 0.3), "reach": 2.8, "title": "Pretzels", "text": "Still warm. Help yourself.", "verb": "take one", "act": give, "takes": ["pretzel"], "take_verb": "put it back", "take_act": host.put_back})
+
+func _wishes(fz: float) -> void:
+	var last := [0]; var toss := func() -> void:
+		if Time.get_ticks_msec() - last[0] < 1200: return
+		last[0] = Time.get_ticks_msec(); var coin := MeshInstance3D.new(); var d := CylinderMesh.new(); d.top_radius = 0.022; d.bottom_radius = 0.022; d.height = 0.005; d.radial_segments = 10; d.rings = 1; coin.mesh = d; coin.material_override = Build.mat("brass"); add_child(coin)
+		var cam: Camera3D = host.walker.cam; var from := to_local(cam.global_position + cam.global_basis * Vector3(0.1, -0.15, -0.3)); var way := Vector2(from.x, from.z - fz).normalized() * randf_range(0.9, 1.7); var to := Vector3(way.x, 0.42, fz + way.y); var t := create_tween()
+		t.tween_method(func(k: float) -> void: coin.position = from.lerp(to, k) + Vector3(0, sin(k * PI) * 0.7, 0); coin.rotation = Vector3(k * 23.0, k * 5.0, 0), 0.0, 1.0, 0.75); t.tween_callback(func() -> void: host.sound("splash", coin); host.tell("Make a wish.")); t.tween_property(coin, "position:y", 0.2, 0.8); t.tween_callback(coin.queue_free)
+	host.add_target({"id": "fountain", "node": self, "at": Vector3(0, 0.7, fz), "reach": 4.3, "aim": 0.8, "title": "Fountain", "text": "", "verb": "toss a coin", "act": toss})
+
+## Picked on the board: straight to that shop's door.
+func chosen(id: String) -> void:
+	if fronts.has(id) and host.has_method("outside"): host.blink(func() -> void: host.outside(id))
+
 func _low(p: Vector3, turn: float) -> void: _put("planter_low", p, turn); Build.solid(self, p + Vector3(0, 0.4, 0), Vector3(2.4, 0.8, 0.8), Vector3(0, turn, 0)); Build.shade(self, p, Vector2(1.0, 2.6) if turn != 0.0 else Vector2(2.6, 1.0))
 
 func _directory(p: Vector3) -> void:
 	var d := _put("directory", p, -0.8); Build.solid(self, p + Vector3(0, 1.1, 0), Vector3(1.3, 2.2, 0.5), Vector3(0, -0.8, 0)); Build.shade(self, p, Vector2(1.4, 0.9))
+	host.add_target({"id": "directory", "node": d, "at": Vector3(0, 1.4, 0.1), "reach": 2.8, "title": "Where to?", "text": "", "verb": "pick a shop", "act": func() -> void: if host.js: host.js.choose("Where to?", JSON.stringify(data.get("shops", []).map(func(s: Dictionary) -> Dictionary: return {"id": s.id, "title": s.name, "sub": s.tagline, "group": "On both floors" if s.get("floors", [1]).size() > 1 else "Upstairs" if s.get("floors", [1]).has(2.0) else "Ground floor"})))})
 	var at := d.find_child("face", true, false) as Node3D; var board := Node3D.new(); d.add_child(board); board.position = at.position if at else Vector3(0, 1.3, 0.12); board.rotation.x = -0.14
 	var y := 0.6
 	for f in [2, 1]:

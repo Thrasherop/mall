@@ -46,9 +46,9 @@ func build(h: Node3D, d: Dictionary) -> void:
 	var k := 0
 	for i in range(1, bays):
 		for s: float in [-1.0, 1.0]: _case(Vector3(s * (HALF - 0.02), 0, -BAY * (i + 0.5)), -s * PI / 2, shelves[k] if k < shelves.size() else "", on.get(shelves[k], []) if k < shelves.size() else [], k); k += 1
-	_put("reading_table", Vector3(0, 0, -BAY * 1.9), PI / 2); Build.solid(self, Vector3(0, 0.45, -BAY * 1.9), Vector3(1.1, 0.9, 2.4)); Build.shade(self, Vector3(0, 0, -BAY * 1.9), Vector2(1.3, 2.6))
-	for s: float in [-1.0, 1.0]: _put("armchair", Vector3(s * 1.25, 0, -BAY * 3.1), PI - s * 0.5); Build.solid(self, Vector3(s * 1.25, 0.5, -BAY * 3.1), Vector3(0.8, 1.0, 0.8), Vector3(0, -s * 0.5, 0)); Build.shade(self, Vector3(s * 1.25, 0, -BAY * 3.1), Vector2(1, 1))
-	_put("globe", Vector3(-3.3, 0, -1.7), 0.6); Build.post(self, Vector3(-3.3, 0, -1.7), 0.4, 1.0); Build.shade(self, Vector3(-3.3, 0, -1.7), Vector2(0.8, 0.8)); _put("ladder", Vector3(-HALF + 1.05, 0, -BAY * 2.0), PI / 2); Build.solid(self, Vector3(-HALF + 0.8, 1.0, -BAY * 2.0), Vector3(0.8, 2.0, 0.5))
+	_lamp(_put("reading_table", Vector3(0, 0, -BAY * 1.9), PI / 2), Vector3(0, 1.0, 0), 0.9, 2.6); Build.solid(self, Vector3(0, 0.45, -BAY * 1.9), Vector3(1.1, 0.9, 2.4)); Build.shade(self, Vector3(0, 0, -BAY * 1.9), Vector2(1.3, 2.6))
+	for s: float in [-1.0, 1.0]: host.add_seat(_put("armchair", Vector3(s * 1.25, 0, -BAY * 3.1), PI - s * 0.5), [Vector3(0, 0.47, 0)], {"title": "Armchair"}); Build.solid(self, Vector3(s * 1.25, 0.5, -BAY * 3.1), Vector3(0.8, 1.0, 0.8), Vector3(0, -s * 0.5, 0)); Build.shade(self, Vector3(s * 1.25, 0, -BAY * 3.1), Vector2(1, 1))
+	_globe(_put("globe", Vector3(-3.3, 0, -1.7), 0.6)); Build.post(self, Vector3(-3.3, 0, -1.7), 0.4, 1.0); Build.shade(self, Vector3(-3.3, 0, -1.7), Vector2(0.8, 0.8)); _put("ladder", Vector3(-HALF + 1.05, 0, -BAY * 2.0), PI / 2); Build.solid(self, Vector3(-HALF + 0.8, 1.0, -BAY * 2.0), Vector3(0.8, 2.0, 0.5))
 	for z: float in [-2.0, -7.0, -12.5]: var o := OmniLight3D.new(); o.position = Vector3(0, 3.4, z); o.omni_range = 7.5; o.light_energy = 1.0; o.light_color = Color.html("ffcf96"); add_child(o)
 
 func _floor(end: float) -> void:
@@ -57,8 +57,37 @@ func _floor(end: float) -> void:
 ## The way on to the sign-in library, at the far end.
 func _members(end: float) -> void:
 	var w := _put("end_door", Vector3(0, 0, end)); Build.solid(self, Vector3(0, 1.5, end), Vector3(2.6, 3.0, 0.48)); Build.post(self, Vector3(-2.02, 0, end + 0.39), 0.2, 1.9); Build.post(self, Vector3(2.04, 0, end + 0.37), 0.18, 0.95); var m: Dictionary = data.get("members", {}); _sign(w, "sign", str(m.get("name", "Members")), plain, 1.6, 0.2, "f6ead7", Vector3(0, 3.6, 0.1))
+	_umbrella(Vector3(1.94, 0.8, end + 0.34), -0.07, "0f7f86"); _umbrella(Vector3(2.14, 0.8, end + 0.41), 0.07, "6b2f5e")
 	var open: bool = str(m.get("url", "")) != "" and not m.get("soon", true)
 	host.add_target({"id": "members:library", "node": w, "at": Vector3(0, 1.6, 0.3), "reach": 3.4, "title": str(m.get("name", "Members")), "text": str(m.get("about", "")) + ("\nThis leaves the mall and opens %s, where you sign in." % m.host if open else "\nOpening soon."), "verb": "sign in" if open else "", "act": func() -> void: if open and host.js: host.js.go("library")})
+
+# ---------------------------------------------------------------- things to use
+
+var ball: Node3D
+var spin := 0.0
+
+func _globe(g: Node3D) -> void:
+	ball = g.find_child("ball", true, false); if ball == null: return
+	host.add_target({"id": "globe", "node": g, "at": Vector3(0, 0.75, 0), "reach": 2.3, "aim": 0.85, "title": "Globe", "text": "", "verb": "spin it", "act": func() -> void: spin = minf(spin + 5.0, 14.0); host.sound("swish", g, -16.0)})
+
+func _process(dt: float) -> void: if ball and spin > 0.01: spin *= exp(-dt * 0.6); ball.rotate_object_local(Vector3.UP, spin * dt)
+
+## A lamp with a switch: its glass shines or not, and with it a small light of its own.
+func _lamp(m: Node3D, at: Vector3, aim: float, reach: float) -> void:
+	var o := OmniLight3D.new(); o.position = at + Vector3(0, 0.1, 0); o.omni_range = 2.6; o.light_energy = 0.7; o.light_color = Color.html("ffcf96"); m.add_child(o)
+	host.add_target({"id": "lamp:%d" % roundi(-m.position.z * 10), "node": m, "at": at, "reach": reach, "aim": aim, "title": "Lamp", "text": "", "verb": "switch it off", "act": func() -> void: o.visible = not o.visible; Build.relight(m, "glow_a", o.visible, TINT); host.sound("clunk", m, -18.0); _say(m, "switch it off" if o.visible else "switch it on")})
+func _say(m: Node3D, verb: String) -> void: for t: Dictionary in host.targets: if t.node == m and str(t.id).begins_with("lamp"): t.verb = verb
+
+## The umbrellas in the stand by the members' door. They may leave the library.
+func _umbrella(p: Vector3, lean: float, tint: String) -> void:
+	var u := _put("umbrella", p, 0.0, {"main": tint, "walnut": "4d3123"}); u.rotation = Vector3(0.05, lean * 3.0, PI + lean); var roof := u.find_child("canopy", true, false) as Node3D; var roll := u.find_child("furled", true, false) as Node3D; if roof == null: return
+	roof.visible = false; var shut := Transform3D(Basis.from_euler(Vector3(-0.35, 0.2, -0.25)), Vector3(0.2, -0.3, -0.5)); var over := Transform3D(Basis.from_euler(Vector3(-0.06, 0, -0.05)), Vector3(0.17, -0.13, -0.27)); var thing := {"id": "umbrella", "kind": "umbrella", "node": u, "title": "Umbrella", "verb": "open it", "size": 0.42, "pose": shut}
+	var turn := func(open: bool) -> void:
+		roof.visible = open; roll.visible = not open; roof.scale = Vector3(0.2, 1.6, 0.2) if open else Vector3.ONE; host.sound("puff", u); if open: create_tween().tween_property(roof, "scale", Vector3.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	thing["act"] = func() -> void: var open := not roof.visible; turn.call(open); host.held.verb = "close it" if open else "open it"; create_tween().tween_property(u, "transform", over.scaled_local(Vector3.ONE * 0.56) if open else shut.scaled_local(Vector3.ONE * 0.42), 0.25); host.say()
+	thing["fold"] = func() -> void: if roof.visible: turn.call(false)
+	thing["grip"] = Vector3(0, 0, 0)
+	host.add_target({"id": "umbrella", "node": u, "at": Vector3(0, 0.05, 0), "reach": 2.4, "aim": 0.9, "title": "Umbrella", "text": "", "verb": "take it", "act": func() -> void: thing.verb = "open it"; host.take(thing.duplicate())})
 
 # ---------------------------------------------------------------- shelves
 
@@ -116,7 +145,7 @@ func _target(it: Node3D, b: Dictionary, face: MeshInstance3D, id: String, reach:
 
 func _desk() -> void:
 	var d := _put("desk", Vector3(2.75, 0, -1.75), -PI / 2); Build.solid(self, Vector3(2.75, 0.6, -1.75), Vector3(0.95, 1.2, 2.6)); Build.shade(self, Vector3(2.75, 0, -1.75), Vector2(1.3, 2.8))
-	host.add_target({"id": "desk", "node": d, "at": Vector3(0, 1.15, 0.2), "reach": 2.6, "title": "Ask for a book", "text": "Choose from the catalogue and it comes down the tube.", "verb": "ask", "act": func() -> void: if host.js: host.js.choose("The catalogue", JSON.stringify(books.values().map(func(b: Dictionary) -> Dictionary: return {"id": b.id, "title": b.title, "sub": "%s, %s" % [b.author, b.year], "group": b.shelf})))})
+	host.add_target({"id": "desk", "node": d, "at": Vector3(0, 1.15, 0.2), "reach": 2.6, "title": "Ask for a book", "text": "Choose from the catalogue and it comes down the tube.", "verb": "ask", "act": func() -> void: host.sound("ding", d); if host.js: host.js.choose("The catalogue", JSON.stringify(books.values().map(func(b: Dictionary) -> Dictionary: return {"id": b.id, "title": b.title, "sub": "%s, %s" % [b.author, b.year], "group": b.shelf})))})
 	tube = _put("tube_station", Vector3(HALF - 0.12, 0, -3.55), -PI / 2); Build.solid(self, Vector3(HALF - 0.5, 1.3, -3.55), Vector3(0.8, 2.6, 1.1)); for m: MeshInstance3D in tube.find_children("*", "MeshInstance3D", true, false):
 		for i in m.mesh.get_surface_count(): if m.get_surface_override_material(i) == Build.mat("glow_b", TINT): m.set_surface_override_material(i, Build.mat("glow_b", {"glow_b": "7dffc4"}))
 	_sign(tube, "sign", "BOOK POST", plain, 0.62, 0.1, "2d2438", Vector3(0, 1.86, 0.8)); Build.shade(self, Vector3(HALF - 0.6, 0, -3.55), Vector2(1.1, 1.3))

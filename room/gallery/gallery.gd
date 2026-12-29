@@ -153,7 +153,7 @@ func _room(a: Hall) -> void:
 	var mid := Vector3((x0 + x1) * 0.5, 0, (a.z0 + a.z1) * 0.5); Build.solid(self, mid + Vector3(0, -0.25, 0), Vector3(DEEP + 1.0, 0.5, a.z0 - a.z1 + 0.6)); Build.solid(self, mid + Vector3(0, HIGH + 0.25, 0), Vector3(DEEP + 1.0, 0.5, a.z0 - a.z1 + 0.6))
 	if a.name != "": _bench(a, mid)
 
-func _bench(a: Hall, mid: Vector3) -> void: _put("gallery_bench", mid, PI / 2, a.node); Build.solid(a.node, mid + Vector3(0, 0.22, 0), Vector3(0.5, 0.45, 1.8)); Build.shade(a.node, mid, Vector2(0.8, 2.1), 0.4)
+func _bench(a: Hall, mid: Vector3) -> void: host.add_seat(_put("gallery_bench", mid, PI / 2, a.node), [Vector3(-0.45, 0.45, 0), Vector3(0.45, 0.45, 0)], {"both_sides": true, "tilt": 0.02}); Build.solid(a.node, mid + Vector3(0, 0.22, 0), Vector3(0.5, 0.45, 1.8)); Build.shade(a.node, mid, Vector2(0.8, 2.1), 0.4)
 
 func _atrium() -> void:
 	for s: float in [-1.0, 1.0]:
@@ -182,7 +182,7 @@ func _atrium() -> void:
 	while z > end: add_child(Build.box(Vector3(0, HIGH + 0.2, z), Vector3(2.6, 0.16, 0.07), "accent", TINT)); z -= 1.8
 	var desk := _put("gallery_desk", Vector3(-2.3, 0, -1.35), PI / 2 - 0.3); _sign(desk, "sign", "Welcome", 1.5, 0.2, "ffe2a8", serif); Build.solid(self, Vector3(-2.3, 0.55, -1.35), Vector3(0.95, 1.1, 2.4), Vector3(0, -0.3, 0)); Build.shade(self, Vector3(-2.3, 0, -1.35), Vector2(1.3, 2.6), 0.4)
 	var names: PackedStringArray = []; for a in halls: if a.name != "": names.append("%s, on the %s" % [a.name, "left" if a.side < 0 else "right"])
-	host.add_target({"id": "gallery:desk", "node": desk, "at": Vector3(0, 1.1, 0.2), "reach": 2.6, "title": str(data.get("title", "The Gallery")), "text": "Come in, it's free. " + "; ".join(names) + ".", "verb": ""})
+	host.add_target({"id": "gallery:desk", "node": desk, "at": Vector3(0, 1.1, 0.2), "reach": 2.6, "title": str(data.get("title", "The Gallery")), "text": "Come in, it's free. " + "; ".join(names) + ".", "verb": "ring the bell", "act": func() -> void: host.sound("ding", desk)})
 	z = -7.0
 	while z > end + 3.0: _bench_hall(z); z -= 6.5
 	for s: float in [-1.0, 1.0]: _plant(Vector3(s * 2.9, 0, end + 0.8)); _plant(Vector3(2.9, 0, -0.9))
@@ -191,7 +191,7 @@ func _atrium() -> void:
 	host.add_target({"id": "members:gallery", "node": w, "at": Vector3(0, 1.6, 0.3), "reach": 3.4, "title": str(m.get("name", "Private galleries")), "text": str(m.get("about", "")) + ("\nThis leaves the mall and opens %s, where you sign in." % m.host if open else "\nOpening soon."), "verb": "sign in" if open else "", "act": func() -> void: if open and host.js: host.js.go("gallery")})
 
 func _nth(a: Hall) -> int: return halls.filter(func(b: Hall) -> bool: return b.name == "").find(a)
-func _bench_hall(z: float) -> void: _put("gallery_bench", Vector3(0, 0, z), PI / 2); Build.solid(self, Vector3(0, 0.22, z), Vector3(0.5, 0.45, 1.8)); Build.shade(self, Vector3(0, 0, z), Vector2(0.8, 2.1), 0.4)
+func _bench_hall(z: float) -> void: host.add_seat(_put("gallery_bench", Vector3(0, 0, z), PI / 2), [Vector3(-0.45, 0.45, 0), Vector3(0.45, 0.45, 0)], {"both_sides": true, "tilt": 0.02}); Build.solid(self, Vector3(0, 0.22, z), Vector3(0.5, 0.45, 1.8)); Build.shade(self, Vector3(0, 0, z), Vector2(0.8, 2.1), 0.4)
 func _plant(p: Vector3) -> void: _put("gallery_plant", p, p.z); Build.post(self, p, 0.42, 1.2); Build.shade(self, p, Vector2(1, 1), 0.4)
 
 # ---------------------------------------------------------------- exhibits: open or closed
