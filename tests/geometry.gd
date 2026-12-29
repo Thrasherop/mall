@@ -29,13 +29,17 @@ func _run() -> void:
 		var info: Dictionary = _json(at + "/room.json"); var d: Dictionary = _json(at + "/" + str(info.data)); d.merge({"base": "", "open_front": true}, true)
 		if s.id == "gallery": d.exhibits = ["one", "two"]
 		var f: Node3D = host.hall.fronts[s.id]
-		if info.get("own", false): var room: Node3D = load(str(info.script)).new(); host.add_zone(room, f.room_at(), d); f.open_up(room)      # straight from room/, so it needn't be exported first
+		if info.get("own", false): var room: Node3D = load(str(info.script)).new(); host.add_zone(room, f.room_at(), d); f.open_up(room); for o: Node3D in host.hall.others.get(str(s.id), []): o.open_up(room)      # straight from room/, so it needn't be exported first
 		else: host.pack_arrived(s.id, at + "/" + str(info.pack), JSON.stringify({"script": info.script, "data": d}))
 		if f.shut != null: printerr("The room for %s could not be opened" % s.id); quit(1); return
 		if s.id == "worlds":
 			var zone: Node3D = host.zones[-1]; var list: Array = []
 			for i in WORLDS: list.append({"id": "w%d" % i, "name": "World %d" % i, "bytes": 1e8, "changed": "2025-01-02", "version": "1.21", "running": i == 1})
 			zone._raise(list)
+		if s.id == "horses":         # a block in place of each finished horse: the real ones have 100,000 triangles
+			var zone: Node3D = host.zones[-1]; zone.begun = true; var block := BoxMesh.new(); block.size = Vector3(1.0, 0.7, 0.6); var shape := SurfaceTool.new(); shape.begin(Mesh.PRIMITIVE_TRIANGLES); shape.append_from(block, 0, Transform3D(Basis.IDENTITY, Vector3(0, 0.35, 0))); var mesh := shape.commit()
+			for x: Variant in zone.stands: if x.horse.get("model"): zone.place(x, mesh); x.state = 3
+			for i in 2: zone.pads[i].shape.mesh = mesh; zone.pads[i].wait.visible = false; zone.pads[i].shown = zone._find(str(zone.pairs[0][["left", "right"][i]])); zone._tell(zone.pads[i])
 		if s.id == "gallery":        # one exhibit open, one closed
 			var pictures: Array = []; for i in 5: pictures.append({"id": "p%d" % i, "title": "Picture %d" % i, "text": "Some words about it. ".repeat(4), "width": 1600, "height": 1000 + 300 * (i % 3)})
 			host.zones[-1]._open("one", {"title": "An exhibit", "artist": "Someone", "credit": "By someone", "source": "https://example.com", "source_label": "Source", "text": "Words. ".repeat(60), "pictures": pictures})

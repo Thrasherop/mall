@@ -1,6 +1,7 @@
 // The public library and the public gallery: checks public/ and puts it into the site. Called by build.mjs.
 // It stops the build when anything lacks a source, a licence or its files, or when a picture still carries hidden data.
 import fs from 'node:fs'; import path from 'node:path';
+import { horses } from './horses.mjs';
 export const json = (f) => JSON.parse(fs.readFileSync(f, 'utf8')), ID = /^[a-z0-9][a-z0-9-]*$/;
 
 // Reads a WebP's size, and which extra parts it has.
@@ -42,6 +43,8 @@ export function build({ R, D, shops, room, problems }) {
   });
 
   room_('gallery', { title: gal.title, members: members('gallery'), pictures }, sg, { exhibits: '../exhibits/list.json' });      // which exhibits there are, only the server knows
+  // ---- horses: see horses.mjs
+  if (shops.some((s) => s.room === 'horses')) horses({ P, D, need, unique, problems, room_ });
   // ---- the worlds shop has no files of its own here: its list comes from the worlds service while people walk
   if (shops.some((s) => s.room === 'worlds')) room_('worlds', { title: shops.find((s) => s.room === 'worlds').name }, {});
   console.log(`  public rooms: ${lib.books.length} books, ${pictures.length} pictures`);

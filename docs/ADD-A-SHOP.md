@@ -15,7 +15,7 @@ Add one entry to `shops.json`. There are three kinds:
 |---|---|
 | `id` | Lowercase letters, digits and dashes. Other sites use it for their way back, so don't change it later. |
 | `sign` | The lettering over the door, 16 letters at most |
-| `look` | `neon`, `books` or `plain` downstairs; `neon`, `blocks`, `gallery` or `plain` upstairs |
+| `look` | `neon`, `books`, `stable` or `plain` downstairs; `neon`, `blocks`, `gallery` or `plain` upstairs |
 | `colors` | The shop's main colour and its trim |
 | `floor` | `1` (the default), `2`, or `[1, 2]` for a room on both floors |
 | `unit` | Optional: a fixed place on its floor. 1 and 2 are the first pair, left and right; 1, 3 and 5 are neighbours on the left. |

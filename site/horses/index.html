@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Stables | The Mall</title><meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="../shared/style.css">
+<style>figure{margin:0;background:#fffaf1;border:1px solid #dccbb0;border-radius:6px;overflow:hidden}figure img{display:block;width:100%;height:auto;background:#0c0f0e}figcaption{padding:10px 14px}figcaption b{color:var(--teal)}figcaption p{margin:2px 0;color:var(--dim)}h2{margin:26px 0 8px}.herd{columns:3 220px;padding-left:18px}.herd .done{font-weight:600;color:var(--teal)}</style>
+</head>
+<body>
+<header><h1>The Stables</h1><nav><a href="../list/">All shops</a></nav></header>
+<main id="all"><noscript><p>This page needs JavaScript.</p></noscript></main>
+<script type="module">
+import { h } from '../shared/dom.js';
+const d = await (await fetch('catalog.json')).json(), all = document.getElementById('all');
+all.append(h('p', {}, 'Different AI models got the same job: a printable sculpture of a horse from a card game, with real anatomy. In the 3D mall you can walk around each one.'));
+for (const a of d.attempts) all.append(h('h2', {}, a.model + (a.level ? ` (${a.level})` : '')), h('div', { class: 'row' }, a.horses.flatMap((x) => x.versions.map((v) => h('figure', {}, v.picture && h('img', { src: v.picture, alt: `${x.name} by ${a.model}: ${v.label}`, loading: 'lazy', width: 720, height: 600 }), h('figcaption', {}, h('b', {}, x.name), h('p', {}, v.label), h('p', {}, `Verdict: ${x.verdict}`)))))));
+const done = d.horses.filter((x) => x.model); all.append(h('h2', {}, 'The collection'), h('p', {}, `${done.length} of ${d.horses.length} are finished.`), h('ul', { class: 'herd' }, d.horses.map((x) => h('li', { class: x.model ? 'done' : '' }, x.name + (x.model ? ', finished' : '')))));
+</script>
+</body>
+</html>

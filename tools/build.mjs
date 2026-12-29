@@ -7,7 +7,7 @@ const ROOT = path.resolve(import.meta.dirname, '..'), R = (...p) => path.join(RO
 const FAST = process.argv.includes('--fast'), LOCAL = !process.argv.includes('--no-local');
 const json = (f) => JSON.parse(fs.readFileSync(f, 'utf8')), sha = (b) => createHash('sha256').update(b).digest('hex');
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
-const LOOKS = ['neon', 'books', 'blocks', 'gallery', 'plain'], problems = [], arg = (n) => { const i = process.argv.indexOf(n); return i < 0 ? null : path.resolve(process.argv[i + 1]); };
+const LOOKS = ['neon', 'books', 'blocks', 'gallery', 'stable', 'plain'], problems = [], arg = (n) => { const i = process.argv.indexOf(n); return i < 0 ? null : path.resolve(process.argv[i + 1]); };
 // The finished arcade site, if it's at hand: the mall serves it under arcade/ and can then share its engine files.
 const ARCADE = arg('--arcade') ?? (LOCAL && fs.existsSync(R('../arcade/dist/room.json')) ? R('../arcade/dist') : null);
 
@@ -65,7 +65,7 @@ await import('./public-rooms.mjs').then((m) => m.build({ R, D, shops, room, prob
 if (LOCAL) { const x = await (await import('./exhibits.mjs')).ready(); problems.push(...x.problems); if (x.list.length) console.log(`  exhibits, only here: ${x.list.join(', ')}`); }
 if (problems.length) { console.error('Problems in public/:\n' + problems.map((p) => '  - ' + p).join('\n')); process.exit(1); }
 
-for (const f of walk(D())) if (!FAST && /\.(wasm|js|html|css|json|pck|svg)$/.test(f)) {
+for (const f of walk(D())) if (!FAST && /\.(wasm|js|html|css|json|pck|svg|glb)$/.test(f)) {
   const raw = fs.readFileSync(f); if (raw.length < 900) continue;
   for (const [ext, dir, fn] of [['.br', 'br', () => zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_LGWIN]: 24, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } })], ['.gz', 'gz', () => zlib.gzipSync(raw, { level: 9 })]]) {
     const c = R('.cache', dir, sha(raw)); fs.mkdirSync(path.dirname(c), { recursive: true }); if (!fs.existsSync(c)) fs.writeFileSync(c, fn());
