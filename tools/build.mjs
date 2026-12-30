@@ -65,9 +65,9 @@ await import('./public-rooms.mjs').then((m) => m.build({ R, D, shops, room, prob
 if (LOCAL) { const x = await (await import('./exhibits.mjs')).ready(); problems.push(...x.problems); if (x.list.length) console.log(`  exhibits, only here: ${x.list.join(', ')}`); }
 if (problems.length) { console.error('Problems in public/:\n' + problems.map((p) => '  - ' + p).join('\n')); process.exit(1); }
 
-for (const f of walk(D())) if (!FAST && /\.(wasm|js|html|css|json|pck|svg|glb)$/.test(f)) {
+for (const f of walk(D())) if (!FAST && /\.(wasm|js|html|css|json|pck|svg|glb|horse)$/.test(f)) {
   const raw = fs.readFileSync(f); if (raw.length < 900) continue;
-  for (const [ext, dir, fn] of [['.br', 'br', () => zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_LGWIN]: 24, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } })], ['.gz', 'gz', () => zlib.gzipSync(raw, { level: 9 })]]) {
+  for (const [ext, dir, fn] of [['.br', 'br', () => zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_LGWIN]: 24, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length, ...(f.endsWith('.horse') ? { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } : {}) } })], ['.gz', 'gz', () => zlib.gzipSync(raw, { level: 9 })]]) {
     const c = R('.cache', dir, sha(raw)); fs.mkdirSync(path.dirname(c), { recursive: true }); if (!fs.existsSync(c)) fs.writeFileSync(c, fn());
     if (fs.statSync(c).size < raw.length * 0.95) fs.copyFileSync(c, f + ext);
   }

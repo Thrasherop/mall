@@ -1,5 +1,5 @@
 {
-  "about": "Every horse of the collection, in the order of the pedestals. A horse stands on its pedestal once an attempt has it with the verdict \"approved\"; nothing else has to be changed. See docs/HORSES.md.",
+  "about": "Every horse of the collection, in the order of the pedestals. Which of them already stand there is in pedestals.json. See docs/HORSES.md.",
   "centre": "Dust Bunny",
   "horses": [
     {"name":"Alfred","kind":"Bachelor stallion","coat":"White"},

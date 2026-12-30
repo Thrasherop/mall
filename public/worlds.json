@@ -1,0 +1,4 @@
+{
+  "about": "Worlds with a place of their own in Block Worlds: a golden chest at the far end of the hall, in the middle, with a model of its own floating above it. id is the world's id in the worlds service, model a file in room/worlds/models. If the service doesn't offer that world, the room looks as if this line weren't here.",
+  "special": [ { "id": "kjafdkahesf", "model": "shoe" } ]
+}

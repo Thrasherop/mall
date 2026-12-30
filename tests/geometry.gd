@@ -15,7 +15,9 @@ var high := 1.7                      # of the visitor, from the walker itself
 var jumps := PackedFloat32Array()    # places to stand, and how far up a jump goes there: x, y, z, metres
 var lost: Array = []                 # places from which one falls out of the building
 var stuck: Array = []                # places on an escalator where something is in the way
-var perches: Array[Vector3] = []     # and where one can only stand after a jump
+var perches: Array[Vector3] = []     # and where one can only stand after a jump, or a fall over a railing
+var low: Array = []                  # where eyes can be when crouching: x, y, z
+var trapped: Array = []              # those from which there is no way back
 
 func _init() -> void: _run.call_deferred()
 
@@ -23,6 +25,14 @@ func _json(p: String) -> Variant: return JSON.parse_string(FileAccess.get_file_a
 func _wait(secs: float) -> void: await create_timer(secs).timeout
 
 func _run() -> void:
+	var missing: Variant = await _build()
+	if missing == null: return
+	_write("open", missing); if lifts.is_empty(): quit(); return
+	for l in lifts: l.ride()
+	await _wait(3.0); _write("lift between floors"); await _wait(4.5); _write("lift upstairs"); quit()
+
+## The whole mall with every room in it. Returns the ones that aren't there, or null if something went wrong.
+func _build() -> Variant:
 	var a := OS.get_cmdline_user_args(); var dist := a[0]; out = a[2]
 	var script := GDScript.new(); script.source_code = "extends \"res://main.gd\"\nvar given := {}\nfunc start() -> void:\n\tdata = given\n\tsuper()\n"; script.reload()
 	host = script.new(); host.given = _json(dist + "/mall.json"); root.add_child(host); await _wait(0.3); lifts = host.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return "cab" in n and n.has_method("ride"))
@@ -37,10 +47,11 @@ func _run() -> void:
 		if info.get("own", false): var room: Node3D = load(str(info.script)).new(); host.add_zone(room, f.room_at(), d); f.open_up(room); for o: Node3D in host.hall.others.get(str(s.id), []): o.open_up(room)      # straight from room/, so it needn't be exported first
 		else: host.pack_arrived(s.id, at + "/" + str(info.pack), JSON.stringify({"script": info.script, "data": d}))
 		if "boxes" in host.zones[-1]: _boxes(host.zones[-1], at)
-		if f.shut != null: printerr("The room for %s could not be opened" % s.id); quit(1); return
+		if f.shut != null: printerr("The room for %s could not be opened" % s.id); quit(1); return null
 		if s.id == "worlds":
 			var zone: Node3D = host.zones[-1]; var list: Array = []
 			for i in WORLDS: list.append({"id": "w%d" % i, "name": "World %d" % i, "bytes": 1e8, "changed": "2025-01-02", "version": "1.21", "running": i == 1})
+			for x: Dictionary in d.get("special", []): list.append({"id": x.id, "name": "%s (The first one)" % x.id, "bytes": 1e8, "changed": "2025-01-02", "running": false})
 			zone._raise(list)
 		if s.id == "horses":         # a block in place of each finished horse: the real ones have 100,000 triangles
 			var zone: Node3D = host.zones[-1]; zone.begun = true; var block := BoxMesh.new(); block.size = Vector3(1.0, 0.7, 0.6); var shape := SurfaceTool.new(); shape.begin(Mesh.PRIMITIVE_TRIANGLES); shape.append_from(block, 0, Transform3D(Basis.IDENTITY, Vector3(0, 0.35, 0))); var mesh := shape.commit()
@@ -49,10 +60,7 @@ func _run() -> void:
 		if s.id == "gallery":        # one exhibit open, one closed
 			var pictures: Array = []; for i in 5: pictures.append({"id": "p%d" % i, "title": "Picture %d" % i, "text": "Some words about it. ".repeat(4), "width": 1600, "height": 1000 + 300 * (i % 3)})
 			host.zones[-1]._open("one", {"title": "An exhibit", "artist": "Someone", "credit": "By someone", "source": "https://example.com", "source_label": "Source", "text": "Words. ".repeat(60), "pictures": pictures})
-	await _wait(1.6)
-	_write("open", missing); if lifts.is_empty(): quit(); return
-	for l in lifts: l.ride()
-	await _wait(3.0); _write("lift between floors"); await _wait(4.5); _write("lift upstairs"); quit()
+	await _wait(1.6); return missing
 
 ## The arcade fetches each game's own cabinet in the browser. Here they come straight from its folder.
 func _boxes(room: Node3D, at: String) -> void:
@@ -89,7 +97,14 @@ func _eyes() -> Array[Vector3]:
 	for l in lifts:
 		for x: float in [-0.4, 0.4]: for z: float in [-0.5, 0.5]: eyes.append(l.cab.global_position + Vector3(x, 0, z) + up)
 	for p: Vector3 in ways: eyes.append(p + up)
-	_leap(eyes, up); return eyes
+	_leap(eyes, up); _crouched(); return eyes
+
+## Crouching: the same floor with the eyes lower, and whatever one gets to only that way.
+func _crouched() -> void:
+	low.clear(); var s: CapsuleShape3D = probe.shape; var tall := high; var standing := ways; var eye: float = host.walker.LOW - host.walker.HIGH + host.walker.EYE
+	s.height = host.walker.LOW; high = s.height; ways = {}; var from: Array = standing.keys(); for p: Vector3 in from: _spread(p)
+	for p: Vector3 in ways: if not standing.has(p) or (roundi(p.x / GRID) + roundi(p.z / GRID) * 2) % 3 == 0: low.append(p + Vector3(0, eye, 0))
+	print("crouching: %d places one can't get to standing" % ways.keys().filter(func(p: Vector3) -> bool: return not standing.has(p)).size()); ways = standing; s.height = tall; high = tall
 
 ## A jump: from everywhere one can stand, straight up as far as it goes, and then on through the air to wherever that leads. Counts a
 ## little more than the walker can really do, so what isn't found here can't be reached.
@@ -118,6 +133,23 @@ func _leap(eyes: Array[Vector3], up: Vector3) -> void:
 			if q.y * AIR > apex or best.get(q, -INF) >= apex or not _airy(q): continue
 			best[q] = apex; todo.append(q)
 	for i in perches.size(): if i % 3 == 0: eyes.append(perches[i] + up)
+	_ways_back(most)
+
+## From wherever one lands, there must be a way back to where people walk: by walking, jumping and falling.
+func _ways_back(most: float) -> void:
+	trapped.clear(); var good := {}; var home := {}
+	for p: Vector3 in ways: home[Vector3i(roundi(p.x / GRID), ceili(p.y / AIR - 0.01), roundi(p.z / GRID))] = true
+	for perch in perches:
+		var from := Vector3i(roundi(perch.x / GRID), roundi(perch.y / AIR), roundi(perch.z / GRID)); if good.has(from): continue
+		var best := {from: perch.y + most}; var todo: Array[Vector3i] = [from]; var out_ := false
+		while not todo.is_empty() and not out_:
+			var c: Vector3i = todo.pop_back(); var apex: float = best[c]; if home.has(c) or good.has(c): out_ = true; break
+			for d: Vector3i in [Vector3i(0, 1, 0), Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1), Vector3i(0, -1, 0)]:
+				var q := c + d; if q.y * AIR > apex or best.has(q) or not _airy(q): continue
+				best[q] = apex; todo.append(q)
+			if best.size() > 60000: out_ = true
+		if out_: good[from] = true
+		else: trapped.append([perch.x, perch.y, perch.z])
 
 ## As close to walls as the capsule goes: eyes there must not see through the wall (see "near" in kit/walker.gd).
 func _touching() -> PackedFloat32Array:
@@ -169,9 +201,9 @@ func _write(state: String, missing: PackedStringArray = []) -> void:
 				for i in idx: var p := t * v[i]; data.append_array([p.x, p.y, p.z])
 				things.append({"name": _name(n), "clear": l[0], "same": l[1], "look": l[2], "from": from, "to": data.size() / 9}); nodes.append(n)
 	# rooms far away aren't drawn, so what there is to see depends on where you stand
-	var eyes := _eyes(); var kinds := {}; var views: Array = []
+	var eyes := _eyes(); var kinds := {}; var views: Array = []; var tall := eyes.size(); for e: Vector3 in low: eyes.append(e)
 	for e in eyes:
-		host.walker.global_position = e - Vector3(0, host.walker.EYE, 0)
+		host.walker.global_position = e - Vector3(0, host.walker.EYE if views.size() < tall else host.walker.LOW - host.walker.HIGH + host.walker.EYE, 0)
 		for z: Node3D in host.zones: var q: Vector3 = z.global_transform.affine_inverse() * host.walker.global_position; if z.has_method("watch"): z.watch(q, z.inside(q))
 		var bits := PackedByteArray(); bits.resize(nodes.size()); for i in nodes.size(): bits[i] = 1 if nodes[i].is_visible_in_tree() else 0
 		var key := bits.hex_encode(); if not kinds.has(key): kinds[key] = kinds.size()
@@ -181,7 +213,7 @@ func _write(state: String, missing: PackedStringArray = []) -> void:
 	for f in host.hall.get_children(): if "deep" in f and "kind" in f: doors.append({"id": f.shop.get("id", ""), "kind": f.kind, "upper": f.upper, "deep": f.deep, "at": [f.global_position.x, f.global_position.y, f.global_position.z], "out": [f.global_basis.z.x, 0, f.global_basis.z.z]})
 	var file := out + "/" + state.replace(" ", "-"); var b := FileAccess.open(file + ".bin", FileAccess.WRITE); b.store_buffer(data.to_byte_array()); b.close()
 	var touch := _touching() if state != "doors" else PackedFloat32Array()
-	var j := FileAccess.open(file + ".json", FileAccess.WRITE); j.store_string(JSON.stringify({"state": state, "missing": missing, "lifts": lifts.map(func(l: Node3D) -> Array: return [l.global_position.x, l.global_position.y, l.global_position.z]), "near": host.walker.cam.near, "far": host.walker.cam.far, "things": things, "views": views, "shown": shown, "doors": doors, "touching": Array(touch), "jumps": Array(jumps), "lost": lost.slice(0, 200), "stuck": stuck, "eye": host.walker.EYE, "high": high})); j.close()
+	var j := FileAccess.open(file + ".json", FileAccess.WRITE); j.store_string(JSON.stringify({"state": state, "missing": missing, "lifts": lifts.map(func(l: Node3D) -> Array: return [l.global_position.x, l.global_position.y, l.global_position.z]), "near": host.walker.cam.near, "far": host.walker.cam.far, "things": things, "views": views.slice(0, tall), "low": views.slice(tall), "shown": shown, "doors": doors, "touching": Array(touch), "jumps": Array(jumps), "lost": lost.slice(0, 200), "stuck": stuck, "trapped": trapped, "eye": host.walker.EYE, "high": high})); j.close()
 	print("%s: %d surfaces, %d triangles, %d places to stand" % [state, things.size(), data.size() / 9, eyes.size()])
 
 func _flat(l: Label3D) -> Array:

@@ -32,7 +32,7 @@ func _sign(on: Node3D, spot: String, t: String, f: Font, w: float, h: float, c: 
 	var at := on.find_child(spot, true, false) as Node3D; var l := Build.label(t, f, w, h, Color.html(c), 1.1); l.transform = at.transform.orthonormalized() if at else Transform3D(Basis.IDENTITY, back); l.translate_object_local(Vector3(0, 0, 0.012)); on.add_child(l)
 
 func build(h: Node3D, d: Dictionary) -> void:
-	host = h; data = d; name = "Library"; var shelves: Array[String] = []; var on := {}
+	host = h; data = d; name = "Library"; set_meta("joins", Vector3(40, 40, 40)); var shelves: Array[String] = []; var on := {}
 	for b: Dictionary in d.get("books", []): books[b.id] = b; if not on.has(b.shelf): on[b.shelf] = []; shelves.append(b.shelf)
 	for b: Dictionary in d.get("books", []): on[b.shelf].append(b)
 	bays = maxi(4, 1 + ceili(shelves.size() / 2.0)); var end := -BAY * bays
@@ -68,20 +68,21 @@ var ball: Node3D
 var spin := 0.0
 
 func _globe(g: Node3D) -> void:
-	ball = g.find_child("ball", true, false); if ball == null: return
+	ball = Build.moves(g.find_child("ball", true, false)); if ball == null: return
 	host.add_target({"id": "globe", "node": g, "at": Vector3(0, 0.75, 0), "reach": 2.3, "aim": 0.85, "title": "Globe", "text": "", "verb": "spin it", "act": func() -> void: spin = minf(spin + 5.0, 14.0); host.sound("swish", g, -16.0)})
 
 func _process(dt: float) -> void: if ball and spin > 0.01: spin *= exp(-dt * 0.6); ball.rotate_object_local(Vector3.UP, spin * dt)
 
 ## A lamp with a switch: its glass shines or not, and with it a small light of its own.
 func _lamp(m: Node3D, at: Vector3, aim: float, reach: float) -> void:
+	Build.moves(m)
 	var o := OmniLight3D.new(); o.position = at + Vector3(0, 0.1, 0); o.omni_range = 2.6; o.light_energy = 0.7; o.light_color = Color.html("ffcf96"); m.add_child(o)
 	host.add_target({"id": "lamp:%d" % roundi(-m.position.z * 10), "node": m, "at": at, "reach": reach, "aim": aim, "title": "Lamp", "text": "", "verb": "switch it off", "act": func() -> void: o.visible = not o.visible; Build.relight(m, "glow_a", o.visible, TINT); host.sound("clunk", m, -18.0); _say(m, "switch it off" if o.visible else "switch it on")})
 func _say(m: Node3D, verb: String) -> void: for t: Dictionary in host.targets: if t.node == m and str(t.id).begins_with("lamp"): t.verb = verb
 
 ## The umbrellas in the stand by the members' door. They may leave the library.
 func _umbrella(p: Vector3, lean: float, tint: String) -> void:
-	var u := _put("umbrella", p, 0.0, {"main": tint, "walnut": "4d3123"}); u.rotation = Vector3(0.05, lean * 3.0, PI + lean); var roof := u.find_child("canopy", true, false) as Node3D; var roll := u.find_child("furled", true, false) as Node3D; if roof == null: return
+	var u := _put("umbrella", p, 0.0, {"main": tint, "walnut": "4d3123"}); Build.moves(u); u.rotation = Vector3(0.05, lean * 3.0, PI + lean); var roof := u.find_child("canopy", true, false) as Node3D; var roll := u.find_child("furled", true, false) as Node3D; if roof == null: return
 	roof.visible = false; var shut := Transform3D(Basis.from_euler(Vector3(-0.35, 0.2, -0.25)), Vector3(0.2, -0.3, -0.5)); var over := Transform3D(Basis.from_euler(Vector3(-0.06, 0, -0.05)), Vector3(0.17, -0.13, -0.27)); var thing := {"id": "umbrella", "kind": "umbrella", "node": u, "title": "Umbrella", "verb": "open it", "size": 0.42, "pose": shut}
 	var turn := func(open: bool) -> void:
 		roof.visible = open; roll.visible = not open; roof.scale = Vector3(0.2, 1.6, 0.2) if open else Vector3.ONE; host.sound("puff", u); if open: create_tween().tween_property(roof, "scale", Vector3.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -135,7 +136,7 @@ func _lines(t: String, width: int) -> String:
 	return "\n".join(out)
 
 func _book(c: Node3D, b: Dictionary, p: Vector3, n: int) -> void:
-	var it := Node3D.new(); it.position = p; it.rotation.x = -0.1; c.add_child(it); var face := _cover(b, n, it); _target(it, b, face, "book:" + str(b.id), 2.3)
+	var it := Node3D.new(); Build.moves(it); it.position = p; it.rotation.x = -0.1; c.add_child(it); var face := _cover(b, n, it); _target(it, b, face, "book:" + str(b.id), 2.3)
 
 func _target(it: Node3D, b: Dictionary, face: MeshInstance3D, id: String, reach: float) -> void:
 	var sid := "book:" + str(b.id)
@@ -152,7 +153,7 @@ func _desk() -> void:
 		for i in m.mesh.get_surface_count(): if m.get_surface_override_material(i) == Build.mat("glow_b", TINT): m.set_surface_override_material(i, Build.mat("glow_b", {"glow_b": "7dffc4"}))
 	_sign(tube, "sign", "BOOK POST", plain, 0.62, 0.1, "2d2438", Vector3(0, 1.86, 0.8)); Build.shade(self, Vector3(HALF - 0.6, 0, -3.55), Vector2(1.1, 1.3))
 	var at := tube.find_child("drop", true, false) as Node3D; if at: drop = at.position
-	capsule = _put("capsule", Vector3.ZERO, 0.0, TINT, tube); capsule.visible = false
+	Build.moves(tube); capsule = _put("capsule", Vector3.ZERO, 0.0, TINT, tube); capsule.visible = false
 
 ## Something was picked from the catalogue: send it down.
 func chosen(id: String) -> void:

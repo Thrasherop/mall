@@ -1,7 +1,8 @@
 extends Node3D
 ## The Stables: two rooms. In the first, models of one card horse made by different AI models appear above two holographic pads.
-## In the second, every horse of the collection has a pedestal; a finished one stands on it.
-## Both come from public/horses (docs/HORSES.md), so a new attempt or a finished horse never needs a change here.
+## In the second, every horse of the collection has a pedestal. One with a model stands on it, painted: on blue while it is in review, on
+## gold once it is signed off. The close look, the notes and the printable file are the page's: site/horses/view.js.
+## Both rooms come from public/horses (docs/HORSES.md), so a new attempt or a finished horse never needs a change here.
 ## A horse is fetched only when it is picked, or when a visitor comes near its pedestal.
 
 const Build := preload("res://kit/build.gd")
@@ -23,13 +24,14 @@ const TOP := 0.95                    # height of a pedestal
 const LONG := 0.74                   # length of a horse on a pedestal
 const NEAR := 8.0
 const FAR := 13.0
-const KEEP := 8                      # how many models stay in memory after they were shown
+const KEEP := 12                      # how many models stay in memory after they were shown
 const TINT := {"main": "2b4c3d", "accent": "c99a4b", "walnut": "4a2f1e", "cream": "e9dfcb", "brass": "d9a441", "dark": "17131f", "metal": "8a8f98", "glow_a": "ffd9a0", "glow_b": "8fe9ff", "leather": "7a3f22", "straw": "d8b45a"}
 
 class Pad:
 	var node: Node3D; var spin: Node3D; var shape: MeshInstance3D; var mat: ShaderMaterial; var shown := {}; var want := ""; var size := 0; var scale_now := 1.35; var turning := true; var board: Node3D; var wait: Label3D; var target := {}; var part := 0.0; var beam: MeshInstance3D
 class Stand:
 	var horse := {}; var node: Node3D; var body: MeshInstance3D; var state := 0      # 0 nothing, 1 on its way, 2 there
+	var paint: ShaderMaterial; var target := {}
 
 var host: Node3D
 var data := {}
@@ -55,8 +57,8 @@ func _on(m: Node3D, spot: String, l: Node3D, out := 0.006) -> void:
 	l.transform = at.transform.orthonormalized(); l.translate_object_local(Vector3(0, 0, out)); m.add_child(l)
 
 func build(h: Node3D, d: Dictionary) -> void:
-	host = h; data = d; name = "Stables"
-	_shell(); _ring(); _herd(); _pairs()
+	host = h; data = d; name = "Stables"; set_meta("joins", Vector3(40, 40, 20))
+	_shell(); _ring(); _herd(); _pairs(); _desk()
 
 # ---------------------------------------------------------------- walls, floor, roof
 
@@ -103,7 +105,7 @@ func _ring() -> void:
 		var s := -1.0 if i == 0 else 1.0; var p := Pad.new(); pads.append(p); var at := Vector3(s * PADS.x, 0, PADS.y)
 		p.node = _put("holopad", at); Build.post(self, at, 1.12, 2.6); Build.shade(self, at, Vector2(2.5, 2.5), 0.5); _put("projector", Vector3(at.x, HIGH, at.z))
 		p.beam = MeshInstance3D.new(); var cone := CylinderMesh.new(); cone.top_radius = 0.66; cone.bottom_radius = 0.76; cone.height = HIGH - 0.56 - 0.25; cone.cap_top = false; cone.cap_bottom = false; cone.radial_segments = 40; cone.rings = 1; p.beam.mesh = cone; p.beam.position.y = 0.25 + cone.height * 0.5; var bm := ShaderMaterial.new(); bm.shader = preload("res://horses/shaders/beam.gdshader"); p.beam.material_override = bm; p.node.add_child(p.beam)
-		p.spin = Node3D.new(); p.spin.position.y = FLOAT; p.node.add_child(p.spin); p.shape = MeshInstance3D.new(); p.mat = ShaderMaterial.new(); p.mat.shader = preload("res://horses/shaders/hologram.gdshader"); p.shape.material_override = p.mat; p.spin.add_child(p.shape)
+		p.spin = Node3D.new(); Build.moves(p.spin); p.spin.position.y = FLOAT; p.node.add_child(p.spin); p.shape = MeshInstance3D.new(); p.mat = ShaderMaterial.new(); p.mat.shader = preload("res://horses/shaders/hologram.gdshader"); p.shape.material_override = p.mat; p.spin.add_child(p.shape)
 		p.wait = Build.label("Pick a horse", plain, 1.1, 0.16, Color.html("8fe9ff"), 1.2); p.wait.position.y = 1.3; p.wait.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y; p.node.add_child(p.wait)
 		p.target = {"id": "pad:%d" % i, "node": p.node, "at": Vector3(0, 1.1, 0), "reach": 4.6, "title": "Holopad", "text": "Pick a horse at the stand in front of it.", "verb": "", "act": _bigger.bind(p)}; host.add_target(p.target)
 		var c := _put("console", at + Vector3(0, 0, 2.05)); Build.solid(self, c.position + Vector3(0, 0.55, 0), Vector3(0.72, 1.1, 0.42)); Build.shade(self, c.position, Vector2(0.7, 0.6), 0.5); _on(c, "face", Build.label("PICK A HORSE", plain, 0.5, 0.1, Color.html("8fe9ff"), 1.2))
@@ -155,7 +157,7 @@ func chosen(id: String) -> void:
 func _show(p: Pad, key: String) -> void:
 	var f := _find(key); if f.is_empty() or p.want == key: return
 	p.want = key; p.shown = f; p.shape.mesh = null; p.part = 0.0; p.wait.text = "One moment…"; p.wait.visible = true; _tell(p)
-	_fetch(str(f.key), func(m: Mesh) -> void:
+	_fetch("attempts/" + str(f.key).trim_suffix(".glb") + ".horse", func(m: Mesh) -> void:
 		if p.want != key: return
 		if m == null: p.wait.text = "It couldn't be fetched"; p.want = ""; return
 		p.wait.visible = false; p.shape.mesh = m; p.part = 0.0; p.spin.rotation.y = 0.0; p.mat.set_shader_parameter("high", m.get_aabb().end.y))
@@ -169,7 +171,7 @@ func _text(t: String, size: float, width: float, c: String) -> Label3D:
 ## What the board beside a pad says, and the prompt at the pad itself.
 func _tell(p: Pad) -> void:
 	var f := p.shown; var old := p.board.find_child("words", false, false); if old: p.board.remove_child(old); old.queue_free()
-	var n := Node3D.new(); n.name = "words"; _on(p.board, "face", n, 0.008); var head := Build.label(str(f.h.name), plain, 1.3, 0.17, Color.html("ffe2a8"), 1.1); head.position = Vector3(0, 0.56, 0); n.add_child(head)
+	var n := Node3D.new(); n.name = "words"; Build.moves(n); _on(p.board, "face", n, 0.008); var head := Build.label(str(f.h.name), plain, 1.3, 0.17, Color.html("ffe2a8"), 1.1); head.position = Vector3(0, 0.56, 0); n.add_child(head)
 	var by := Build.label(str(f.a.model), plain, 1.3, 0.115, Color.html("8fe9ff"), 1.1); by.position = Vector3(0, 0.38, 0); n.add_child(by)
 	var y := 0.25
 	for row: Array in [["Level", str(f.a.get("level", ""))], ["Version", str(f.v.label)], ["Finished", _day(str(f.v.get("done", "")))], ["Round", str(int(f.v.round)) if f.v.get("round") else ""], ["Verdict", str(f.h.get("verdict", "")).capitalize()]]:
@@ -200,20 +202,44 @@ func _herd() -> void:
 	if centre: list.erase(centre)
 	var spots: Array[Vector3] = []; for i in list.size(): spots.append(Vector3(COLS[i % COLS.size()], 0, ROW.x - floorf(i / float(COLS.size())) * ROW.y))
 	if centre: list.append(centre); spots.append(Vector3(0, 0, ROW.x - ceilf((list.size() - 1) / float(COLS.size())) * ROW.y - 0.3))
-	var full: Array[Transform3D] = []; var empty: Array[Transform3D] = []; var all: Array[Transform3D] = []
+	var kinds := {"approved": [], "review": [], "": []}; var all: Array[Transform3D] = []; var count := {"approved": 0, "review": 0, "": 0}
 	for i in list.size():
-		var s := Stand.new(); s.horse = list[i]; s.node = Node3D.new(); s.node.position = spots[i]; add_child(s.node); stands.append(s); var done: bool = s.horse.get("model") != null; var t := Transform3D(Basis.IDENTITY, spots[i]); all.append(t); (full if done else empty).append(t)
+		var s := Stand.new(); s.horse = list[i]; s.node = Node3D.new(); s.node.position = spots[i]; add_child(s.node); stands.append(s); var done: bool = s.horse.get("model") != null; var how := str(s.horse.get("status", "")); var t := Transform3D(Basis.IDENTITY, spots[i]); all.append(t); kinds[how].append(t); count[how] += 1
 		Build.solid(self, spots[i] + Vector3(0, 0.8 if done else 0.475, 0), Vector3(0.8, 1.6 if done else 0.95, 0.64))
-		for side: Array in [[0.0, 1.0], [PI, -1.0]]: var l := Build.label(str(s.horse.name), plain, 0.56, 0.088, Color.html("ffe2a8" if done else "cdbf9f"), 1.1 if done else 1.0); l.position = Vector3(0, 0.72, _plate_z * side[1]); l.rotation.y = side[0]; l.visibility_range_end = 11.0; s.node.add_child(l)
-		var text := "%s. %s." % [s.horse.kind, s.horse.coat]; var target := {"id": "stand:" + str(s.horse.name), "node": s.node, "at": Vector3(0, 1.05, 0), "reach": 2.3, "aim": 0.8, "title": str(s.horse.name), "text": text + "\n" + ("Sculpted by %s." % s.horse.by if done else "Not finished yet."), "verb": ""}
-		if done: target["info"] = func() -> void: if host.js: host.js.info("stand:" + str(s.horse.name))
-		host.add_target(target)
-	var dim := TINT.duplicate(); dim.glow_a = "6b5a40"; dim.cream = "5f6a5c"
-	_many(Build.mesh_of(M + "pedestal.glb", TINT), full); _many(Build.mesh_of(M + "pedestal.glb", dim), empty)
+		for side: Array in [[0.0, 1.0], [PI, -1.0]]:
+			var l := Build.label(str(s.horse.name), plain, 0.56, 0.088 if not done else 0.078, Color.html("ffe2a8" if done else "cdbf9f"), 1.1 if done else 1.0); l.position = Vector3(0, 0.72 if not done else 0.742, _plate_z * side[1]); l.rotation.y = side[0]; l.visibility_range_end = 11.0; s.node.add_child(l)
+			if done: var r := Build.label("Round %d, %s" % [int(s.horse.round), "signed off" if how == "approved" else "in review"], plain, 0.5, 0.036, Color.html("fff3cf" if how == "approved" else "bcd9ff"), 1.1); r.position = Vector3(0, 0.677, _plate_z * side[1]); r.rotation.y = side[0]; r.visibility_range_end = 7.0; s.node.add_child(r)
+		s.target = {"id": "stand:" + str(s.horse.name), "node": s.node, "at": Vector3(0, 1.05, 0), "reach": 2.3, "aim": 0.8, "title": str(s.horse.name), "text": _about(s), "verb": "look closely" if done else ""}
+		if done: s.target["act"] = func() -> void: if host.js: host.js.horse(str(s.horse.name))
+		host.add_target(s.target)
+	for how: String in kinds: _many(_pedestal(how), kinds[how])
 	var sh := Node3D.new(); Build.shade(sh, Vector3.ZERO, Vector2(0.95, 0.8), 0.5); var one := sh.get_child(0) as MeshInstance3D; var m := one.mesh.duplicate() as Mesh; m.surface_set_material(0, one.material_override); _many(m, all.map(func(t: Transform3D) -> Transform3D: return t.translated(Vector3(0, 0.01, 0)))); sh.free()
 	var c := _put("console", Vector3(0, 0, BACK - 1.7)); Build.solid(self, c.position + Vector3(0, 0.55, 0), Vector3(0.72, 1.1, 0.42)); Build.shade(self, c.position, Vector2(0.7, 0.6), 0.5); _on(c, "face", Build.label("FIND A HORSE", plain, 0.5, 0.1, Color.html("ffd9a0"), 1.2))
-	host.add_target({"id": "find", "node": c, "at": Vector3(0, 1.32, 0.1), "reach": 2.4, "title": "The collection", "text": "%d horses, %d finished so far." % [list.size(), full.size()], "verb": "find a horse", "act": func() -> void:
-		if host.js: host.js.choose("Find a horse", JSON.stringify(stands.filter(func(s: Stand) -> bool: return s.horse.get("model") != null).map(_row.bind("Finished")) + stands.filter(func(s: Stand) -> bool: return s.horse.get("model") == null).map(_row.bind("Not finished yet"))))})
+	host.add_target({"id": "find", "node": c, "at": Vector3(0, 1.32, 0.1), "reach": 2.4, "title": "The collection", "text": "%d horses. %d signed off, %d in review." % [list.size(), count.approved, count.review], "verb": "find a horse", "act": func() -> void:
+		if host.js: host.js.choose("Find a horse", JSON.stringify([["review", "In review, on blue"], ["approved", "Signed off, on gold"], ["", "Not made yet"]].map(func(g: Array) -> Array: return stands.filter(func(s: Stand) -> bool: return str(s.horse.get("status", "")) == g[0]).map(_row.bind(g[1]))).reduce(func(a: Array, b: Array) -> Array: return a + b, [])))})
+
+func _about(s: Stand) -> String:
+	var text := "%s. %s." % [s.horse.kind, s.horse.coat]; if s.horse.get("model") == null: return text + "\nNot made yet."
+	var mine := str(host.js.horseSays(str(s.horse.name))) if host.js and host.js.horseSays != null else ""; return text + "\n" + ("Round %d, signed off." if s.horse.status == "approved" else "Round %d, in review.") % int(s.horse.round) + (" " + mine if mine != "" else "")
+
+## The same pedestal for all of them, in the colours of what became of the horse: shiny gold, blue, or dim while there is none.
+func _pedestal(how: String) -> Mesh:
+	var tint := TINT.duplicate()
+	match how:
+		"approved": tint.merge({"walnut": "e0a92e", "cream": "f3cd62", "brass": "fff0b0", "dark": "6d4a10", "glow_a": "fff0c0"}, true)
+		"review": tint.merge({"walnut": "2459b3", "cream": "3f7fe0", "brass": "a9c9f5", "dark": "10264d", "glow_a": "9cc8ff"}, true)
+		_: tint.merge({"glow_a": "6b5a40", "cream": "5f6a5c"}, true)
+	var m := Build.mesh_of(M + "pedestal.glb", tint)
+	if how == "approved":
+		for i in m.get_surface_count():
+			var s := m.surface_get_material(i) as StandardMaterial3D
+			if s and s.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED: var g := s.duplicate() as StandardMaterial3D; g.metallic = 0.45; g.roughness = 0.2; g.metallic_specular = 1.0; g.emission_enabled = true; g.emission = g.albedo_color; g.emission_energy_multiplier = 0.16; m.surface_set_material(i, g)
+	return m
+
+## Just inside: what someone wrote about the horses, to take along.
+func _desk() -> void:
+	var c := _put("console", Vector3(0, 0, -1.5), PI); Build.solid(self, c.position + Vector3(0, 0.55, 0), Vector3(0.72, 1.1, 0.42)); Build.shade(self, c.position, Vector2(0.7, 0.6), 0.5); _on(c, "face", Build.label("YOUR NOTES", plain, 0.5, 0.1, Color.html("ffd9a0"), 1.2))
+	host.add_target({"id": "notes", "node": c, "at": Vector3(0, 1.32, 0.1), "reach": 2.4, "title": "Your notes", "text": "What you wrote about the horses, to download.", "verb": "see them", "act": func() -> void: if host.js: host.js.horseNotes()})
 
 const _plate_z := 0.303
 func _row(s: Stand, group: String) -> Dictionary: return {"id": "horse|" + str(s.horse.name), "title": str(s.horse.name), "sub": "%s. %s" % [s.horse.kind, s.horse.coat], "group": group}
@@ -225,42 +251,36 @@ func _many(mesh: Mesh, at: Array) -> void:
 
 # ---------------------------------------------------------------- fetching
 
-## One or two at a time. What was shown last stays in memory, the rest is let go.
+## One at a time: each takes a moment to put on the graphics card, and two in one frame would be felt. What was shown last stays in memory, the rest is let go.
 func _fetch(key: String, then: Callable) -> void:
 	if meshes.has(key): used.erase(key); used.append(key); then.call(meshes[key]); return
 	queue.append({"key": key, "then": then}); _next()
 
 func _next() -> void:
-	while loading < 2 and not queue.is_empty():
+	while loading < 1 and not queue.is_empty():
 		var q: Dictionary = queue.pop_front(); if meshes.has(q.key): q.then.call(meshes[q.key]); continue
 		if host.js == null: q.then.call(null); continue
-		loading += 1; var r := HTTPRequest.new(); r.accept_gzip = false; add_child(r)      # the browser has unpacked it already
+		loading += 1; var r := HTTPRequest.new(); r.accept_gzip = false; r.download_chunk_size = 1 << 23; add_child(r)      # the browser has unpacked it already
 		var end := func(m: Mesh) -> void:
 			r.queue_free(); loading -= 1
 			if m: meshes[q.key] = m; used.append(q.key); if used.size() > KEEP: meshes.erase(used.pop_front())
 			q.then.call(m); _next()
 		r.request_completed.connect(func(_a: int, code: int, _h: PackedStringArray, bytes: PackedByteArray) -> void: end.call(shape_of(bytes) if code == 200 else null))
-		if r.request(host.js.absolute(str(data.get("base", "../horses/")) + "attempts/" + str(q.key))) != OK: end.call(null)
+		if r.request(host.js.absolute(str(data.get("base", "../horses/")) + str(q.key))) != OK: end.call(null)
 
-static func shape_of(bytes: PackedByteArray) -> Mesh:
-	var doc := GLTFDocument.new(); var state := GLTFState.new(); if doc.append_from_buffer(bytes, "", state) != OK: return null
-	var n := doc.generate_scene(state); if n == null: return null
-	var l := n.find_children("*", "MeshInstance3D", true, false); var m: Mesh = null; var one: MeshInstance3D = l[0] if l.size() == 1 else null
-	if one and _upto(one) == Transform3D.IDENTITY and one.mesh.get_surface_count() == 1: m = one.mesh
-	elif not l.is_empty():               # some come in several parts, such as the horse and its rabbit
-		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); for x: MeshInstance3D in l: for i in x.mesh.get_surface_count(): st.append_from(x.mesh, i, _upto(x))
-		m = st.commit()
-	n.free(); return m
-
-static func _upto(x: Node3D) -> Transform3D:
-	var t := Transform3D.IDENTITY; var n: Node = x
-	while n:
-		if n is Node3D: t = (n as Node3D).transform * t
-		n = n.get_parent()
-	return t
+## Reads a .horse file, see tools/horse-file.mjs. Its numbers are already as the graphics card wants them.
+static func shape_of(b: PackedByteArray) -> Mesh:
+	if b.size() < 20 or b.slice(0, 4).get_string_from_ascii() != "HRS1": return null
+	var n := b.decode_u32(4); var ni := b.decode_u32(8); var np := b.decode_u32(12); var paint := b.decode_u32(16) == 1; var at := 20; var a := []; a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = b.slice(at, at + n * 12).to_vector3_array(); at += n * 12; a[Mesh.ARRAY_NORMAL] = b.slice(at, at + n * 12).to_vector3_array(); at += n * 12
+	if paint: a[Mesh.ARRAY_TEX_UV] = b.slice(at, at + n * 8).to_vector2_array(); at += n * 8; a[Mesh.ARRAY_COLOR] = b.slice(at, at + n * 16).to_color_array(); at += n * 16
+	a[Mesh.ARRAY_INDEX] = b.slice(at, at + ni * 4).to_int32_array(); at += ni * 4; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	if np > 0: var img := Image.new(); if img.load_png_from_buffer(b.slice(at, at + np)) == OK: img.generate_mipmaps(); m.set_meta("picture", ImageTexture.create_from_image(img))
+	m.set_meta("paint", paint); return m
 
 func place(s: Stand, m: Mesh) -> void:
-	if s.body == null: s.body = MeshInstance3D.new(); s.body.position.y = TOP + 0.002; s.body.scale = Vector3.ONE * LONG; s.body.material_override = Build.mat("clay", {"clay": "a3957f"}); s.node.add_child(s.body)
+	if s.body == null: s.body = MeshInstance3D.new(); s.body.position.y = TOP + 0.002; s.body.scale = Vector3.ONE * LONG; s.paint = ShaderMaterial.new(); s.paint.shader = preload("res://horses/shaders/horse.gdshader"); s.body.material_override = s.paint; s.node.add_child(s.body)
+	s.paint.set_shader_parameter("paint", 1.0 if m.has_meta("paint") and m.get_meta("paint") else 0.0); if m.has_meta("picture"): s.paint.set_shader_parameter("picture", m.get_meta("picture"))
 	s.body.mesh = m; s.state = 2
 
 # ---------------------------------------------------------------- while walking
@@ -270,11 +290,13 @@ func watch(p: Vector3, is_here: bool) -> void:
 	if not visible: return
 	for c in curtains: c.visible = p.z < BACK - 3.0
 	if is_here and not begun and not pairs.is_empty(): begun = true; _show(pads[0], pairs[0].left); _show(pads[1], pairs[0].right)
+	var next: Stand = null; var near := NEAR
 	for s in stands:
 		if s.horse.get("model") == null: continue
-		var d := s.node.position.distance_to(p)
-		if s.state == 0 and d < NEAR and is_here: s.state = 1; _fetch(str(s.horse.model), func(m: Mesh) -> void: if m: place(s, m) else: s.state = 0)
+		var d := s.node.position.distance_to(p); if d < 3.0 and is_here: s.target.text = _about(s)
+		if s.state == 0 and d < near and is_here: next = s; near = d
 		elif s.state == 2 and d > FAR: s.state = 0; s.body.mesh = null
+	if next and loading == 0 and queue.is_empty(): next.state = 1; _fetch(str(next.horse.model), func(m: Mesh) -> void: if m: place(next, m) else: next.state = 0)      # the nearest first
 
 func _process(dt: float) -> void:
 	if not visible: return

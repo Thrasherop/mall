@@ -1,0 +1,25 @@
+#!/usr/bin/env node
+// Catches the mall getting slow again. Walks through it like a first visit, with a graphics card.
+//   npm ci && node tests/speed.mjs [http://localhost:8130] [--numbers]
+// What it fails on can be counted, so it's the same on every computer: how much is drawn, how many shaders a room needs when someone
+// walks in, how often the page waits for the graphics card. Times are printed to compare, on the same computer, before and after.
+// The limits are a little above what it was after issue #20. Before raising one, find out what costs that much.
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import puppeteer from 'puppeteer-core';
+const base = process.argv.slice(2).find((a) => /^http/.test(a)) ?? 'http://localhost:8130', exe = process.env.CHROME ?? (process.platform === 'win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : '/usr/bin/google-chrome'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const DRAWS = 750, LATE = 2, WAITS = 0; let failed = 0; const say = (ok, name, x = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${x !== '' ? '  ' + x : ''}`); };
+const HOOK = () => {
+  const P = WebGL2RenderingContext.prototype, S = window.speed = { draws: 0, links: 0, waits: 0, js: [], long: [], on: false }, count = (k, f) => { const o = P[k]; P[k] = function (...a) { f(a); return o.apply(this, a); }; };
+  for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) count(k, () => S.draws++); count('linkProgram', () => S.links++); count('getParameter', (a) => { if (a[0] !== 0x8CA6) S.waits++; });      // which framebuffer is bound the browser knows by itself
+  count('readPixels', () => S.waits++); count('getError', () => S.waits++);
+  const raf = window.requestAnimationFrame.bind(window); let last = 0; window.requestAnimationFrame = (cb) => raf((t) => { const d = S.draws, a = performance.now(); cb(t); if (last && a - last > 60) S.long.push(Math.round(a - last)); last = a; S.frame = S.draws - d; if (S.on) S.js.push(performance.now() - a); }); };
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mall-speed-')), b = await puppeteer.launch({ executablePath: exe, headless: true, userDataDir: dir, protocolTimeout: 180000, defaultViewport: { width: 1920, height: 1080 }, args: ['--enable-gpu', '--force_high_performance_gpu', '--ignore-gpu-blocklist', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), '--mute-audio', '--no-first-run'] });
+const p = await b.newPage(); await p.evaluateOnNewDocument(HOOK); const t0 = Date.now(); await p.goto(base + '/'); await p.waitForFunction(() => window.room?.started, { timeout: 180000 }); console.log(`     started after ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+await p.waitForFunction(() => { const n = Object.keys(room.stations).length; if (n !== window.n0) { window.n0 = n; window.t1 = performance.now(); } return !room.ask().coming && performance.now() - window.t1 > 6000; }, { timeout: 180000, polling: 500 });
+{ const l = await p.evaluate(() => speed.long.slice(1)); console.log(`     while the rooms arrived: ${l.length} frames over 60 ms, the longest ${Math.max(0, ...l)} ms`); }
+const shops = await p.evaluate(async () => (await (await fetch('../mall.json')).json()).shops.filter((s) => s.room && !s.soon).map((s) => s.id)), places = [['the hall', [0, 0.05, 4.3, 0]], ['the hall, upstairs', [5.2, 4.7, -2, 0.3]], ...shops.map((s) => [s + ', at the door', ['shop:' + s, 2.5]]), ...shops.map((s) => [s + ', inside', ['shop:' + s, -7]])];
+for (const [name, at] of places) {
+  await p.evaluate((a) => { speed.links = 0; speed.long.length = 0; room.ask(...a); }, at); await sleep(3500); const late = await p.evaluate(() => ({ links: speed.links, long: speed.long.slice() })); const r = await p.evaluate(async () => { speed.waits = 0; speed.js = []; speed.on = true; await new Promise((r) => setTimeout(r, 1000)); speed.on = false; const s = speed.js.sort((a, b) => a - b); return { draws: speed.frame, waits: speed.waits, js: s[s.length >> 1], n: s.length }; });
+  const why = [r.draws > DRAWS && `${r.draws} things drawn, at most ${DRAWS}`, late.links > LATE && `${late.links} shaders compiled only now`, r.waits > WAITS + 2 && `the page waits for the graphics card ${(r.waits / r.n).toFixed(1)} times a frame`].filter(Boolean);
+  say(!why.length, name, `${why.length ? why.join('; ') + '. ' : ''}${r.draws} draws, ${r.js.toFixed(1)} ms of script a frame, ${late.links} late shaders${late.long.length ? `, long frames: ${late.long.join(' ')} ms` : ''}`); }
+{ const s = await p.evaluate(() => window.roomkitShaders); say(s && s.spared > 50 && s.kept > 20 && s.wrong === 0, "shaders that nothing is drawn with are left out, and only those", s ? `${s.spared} left out, ${s.kept} made, ${s.wrong} missed` : 'kit/shaders.js is not there'); }
+await Promise.race([b.close(), sleep(4000)]); try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch {} console.log(failed ? `${failed} failed` : 'all good'); process.exit(failed ? 1 : 0);

@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>The Mall</title>
+<link rel="icon" href="../favicon.ico" sizes="48x48"><link rel="icon" href="../icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="stylesheet" href="../shared/style.css">
 <link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="../horses/view.css">
 <style>
 :root{--rk-a:#2d2438;--rk-b:#f2b84b;--rk-c:#2d2438}
 html,body{margin:0;height:100%;overflow:hidden;border:0;box-shadow:none;touch-action:none}
@@ -18,10 +20,12 @@ $GODOT_HEAD_INCLUDE
 <canvas id="canvas" tabindex="0" aria-label="A 3D mall. The menu has a plain list of the shops."></canvas>
 <div id="load"><h1>The Mall</h1><progress max="1"></progress><div role="status">Opening the doors…</div><a href="../list/">Use the plain menu instead</a></div>
 <script src="../kit/live.js"></script>
+<script src="../kit/shaders.js"></script>
 <script src="$GODOT_URL"></script>
 <script src="../kit/kit.js"></script>
 <script src="../kit/room.js"></script>
 <script src="../worlds/shop.js"></script>
+<script src="../horses/view.js"></script>
 <script>
 const GODOT_CONFIG = $GODOT_CONFIG;
 (async () => {
@@ -30,17 +34,27 @@ const GODOT_CONFIG = $GODOT_CONFIG;
   for (const id of await fetch(base + 'doors.json', { cache: 'no-store' }).then((r) => r.ok ? r.json() : []).catch(() => [])) { const m = data.shops.find((s) => s.id === id)?.members; if (m) m.soon = false; }
   // The games live under arcade/, on this same site. The mall works without them; their shops then stay shut.
   const arcade = base + 'arcade/'; try { Object.assign(stations, await (await fetch(arcade + 'stations.json')).json()); for (const s of Object.values(stations)) RoomStation(s, arcade); } catch (e) { console.warn('No arcade here:', e.message); }
+  // The place someone was sent to is for this time only: left in the address, it would be the start of every later visit too.
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   const kit3d = () => window.room.kit;
+  // The time in Utah, and where the sun is over Salt Lake City: "hour,minute,second,height of the sun,its direction" (degrees; 180 is
+  // south). For the hall's clocks and its glass roof. The tests set utahAt to look at other times of day.
+  const denver = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Denver', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' });
+  const utah = () => { const t = window.utahAt ? new Date(window.utahAt) : new Date(), p = Object.fromEntries(denver.formatToParts(t).map((x) => [x.type, +x.value])), r = Math.PI / 180, d = t / 864e5 - 10957.5, g = (357.529 + 0.98560028 * d) * r, l = (280.459 + 0.98564736 * d + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * r, e = 23.439 * r;
+    const dec = Math.asin(Math.sin(e) * Math.sin(l)), ra = Math.atan2(Math.cos(e) * Math.sin(l), Math.cos(l)), ha = ((18.697374558 + 24.06570982441908 * d) * 15 - 111.891) * r - ra, lat = 40.761 * r, up = Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha)), az = Math.atan2(-Math.sin(ha), Math.tan(dec) * Math.cos(lat) - Math.sin(lat) * Math.cos(ha));
+    return [p.hour, p.minute, p.second, (up / r).toFixed(2), ((az / r + 360) % 360).toFixed(1)].join(); };
   let came = null; try { came = sessionStorage.getItem('mall:spot'); sessionStorage.removeItem('mall:spot'); } catch {}
   const plain = () => { try { localStorage.setItem('mall:view', 'list'); } catch {} location.href = base + 'list/'; };
   const room = await RoomPage({ config: GODOT_CONFIG, godot: '4.7.2', title: 'The Mall', data, stations, spot: hash.get('at') ?? came, music: { src: base + 'shared/mall.mp3', ...data.music },
     home: { label: 'Back to the mall', zone: 'Hall', act: () => window.room.onHome() },
-    keys: [['W A S D', 'walk'], ['Space', 'jump'], ['E', 'go in, play, sit, take, use'], ['Q', 'put back what you carry'], ['I', 'about a game or book'], ['F8', 'leave a game or book'], ['Esc', 'this menu, and your cursor']],
+    roomKeys: ['KeyR', 'KeyT', 'KeyF', 'KeyX', 'KeyZ'], keys: [[['forward', 'left', 'back', 'right'], 'walk'], ['run', 'run'], ['jump', 'jump'], ['crouch', 'crouch'], ['use', 'play, sit, take, use'], ['away', 'put back what you carry'], ['info', 'about a game or book'], ['F8', 'leave a game or book'], ['Esc', 'this menu, and your cursor']],
     menu: [{ label: 'Plain list of shops', act: plain }],
     go: (id) => { const s = data.shops.find((s) => s.id === id), m = s?.members, url = s && (!s.soon && s.url || m && !m.soon && m.url); if (!url) return; try { sessionStorage.setItem('mall:spot', id); } catch {} window.room.gone = id; location.href = url; },     // only addresses that came with the site
-    inside: hash.get('in'), onReady: async (room) => {
+    inside: hash.get('in'), more: { utah }, onReady: async (room) => {
       const fetchShop = async (s) => { room.onLoading(s.id, 0); try { const r = await room.fetchRoom(s.id, `${base}${s.room}/`); room.onPack(s.id, r.path, JSON.stringify({ script: r.info.script, data: { ...r.data, ...(s.members ? { members: s.members } : {}), base: `../${s.room}/`, open_front: true } })); } catch (e) { console.error(`The room for ${s.name} couldn't be loaded:`, e); room.onLoading(s.id, -1); } };
       room.world = (id) => Worlds.take(id, kit3d()); room.worldName = () => Worlds.rename(kit3d()); room.worldHelp = () => Worlds.help(kit3d());
+      let herd = null; const stable = async () => herd ??= (await (await fetch(base + 'horses/catalog.json')).json()).horses, named = (n) => herd?.find((x) => x.name === n);
+      room.horse = async (n) => { await stable(); Horses.open(named(n), kit3d()); }; room.horseNotes = () => Horses.desk(kit3d()); room.horseSays = (n) => { if (!herd) { stable(); return ''; } return Horses.says(n, named(n)?.round ?? 0); };
       room.again = (id) => { const s = data.shops.find((s) => s.id === id); if (s) fetchShop(s); };      // someone pressed E at a door that didn't open
       const first = hash.get('in');      // the shop someone was sent to comes before the others
       for (const s of data.shops.filter((s) => s.room && !s.soon).sort((a, b) => (b.id === first) - (a.id === first))) await fetchShop(s); } });

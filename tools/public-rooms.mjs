@@ -46,6 +46,7 @@ export function build({ R, D, shops, room, problems }) {
   // ---- horses: see horses.mjs
   if (shops.some((s) => s.room === 'horses')) horses({ P, D, need, unique, problems, room_ });
   // ---- the worlds shop has no files of its own here: its list comes from the worlds service while people walk
-  if (shops.some((s) => s.room === 'worlds')) room_('worlds', { title: shops.find((s) => s.room === 'worlds').name }, {});
+  // Only which one has a place of its own at the end of the hall is said here.
+  if (shops.some((s) => s.room === 'worlds')) { const special = json(P('worlds.json')).special ?? []; for (const w of special) { need(`worlds.json: ${w.id}`, w, ['id', 'model']); if (!/^[a-z0-9_]+$/.test(w.model ?? '') || !fs.existsSync(R('room/worlds/models', w.model + '.glb'))) problems.push(`worlds.json: ${w.id}: there is no model "${w.model}" in room/worlds/models`); } if (special.length > 1) problems.push('worlds.json: there is room for one special world'); room_('worlds', { title: shops.find((s) => s.room === 'worlds').name, special }, {}); }
   console.log(`  public rooms: ${lib.books.length} books, ${pictures.length} pictures`);
 }

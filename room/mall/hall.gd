@@ -25,15 +25,39 @@ var z_near := 6.0
 var z_far := -40.0
 var rows := 3
 var above := 0.0                     # 0 on the ground floor, 1 upstairs
+var sun := 35.0                      # how high the sun stands over Utah, in degrees, and where (180 is south)
+var sun_at := 200.0
+var hands: Array = []                # of every clock: [hour, minute, second]
+var sky: ShaderMaterial
+var _asked := -INF
 var plain: Font = preload("res://kit/fonts/Righteous-Regular.ttf")
 
 func inside(p: Vector3) -> bool: return absf(p.x) < HALF + 3.0
 ## Upstairs is closer to the glass roof, but its cream walls would wash out in the same light.
-func mood() -> Dictionary: return {"sky": Color.html("9db8cf"), "ambient": Color.html("ffe0c4"), "energy": lerpf(0.66, 0.5, above), "sun": lerpf(0.75, 0.52, above), "fill": lerpf(0.25, 0.16, above)}
-func watch(p: Vector3, _here: bool) -> void: above = clampf(p.y / UP, 0.0, 1.0)
+## By day the light comes through the glass, at night from the mall's own warm lamps, with a little moon.
+func mood() -> Dictionary:
+	var day := smoothstep(-7.0, 9.0, sun); var low := smoothstep(-6.0, 1.0, sun) * (1.0 - smoothstep(6.0, 22.0, sun))      # low: the red sun near the horizon
+	return {"sky": Color.html("0b1230").lerp(Color.html("9db8cf"), day).lerp(Color.html("d98a63"), low * 0.5), "ambient": Color.html("ffc48c").lerp(Color.html("ffe0c4"), day).lerp(Color.html("ffc9a0"), low * 0.5), "energy": lerpf(0.66, 0.5, above) * lerpf(0.72, 1.0, day),
+		"sun": lerpf(0.75, 0.52, above) * lerpf(0.16, 1.0, day), "fill": lerpf(0.25, 0.16, above) * lerpf(0.5, 1.0, day), "sun_color": Color.html("8fa6ff").lerp(Color.html("ffd9a8"), day).lerp(Color.html("ff9a5c"), low * 0.7), "fill_color": Color.html("7f8fe0").lerp(Color.html("a8c4ff"), day)}
+func watch(p: Vector3, _here: bool) -> void:
+	above = clampf(p.y / UP, 0.0, 1.0); var now := Time.get_ticks_msec() / 1000.0
+	if now - _asked > 0.5: _asked = now; _utah()
+
+## Every clock shows the time in Utah, and the sky above the glass is the one over Salt Lake City (the page works it out).
+func _utah() -> void:
+	var t: PackedStringArray = str(host.js.utah()).split(",") if host.js and host.js.utah != null else PackedStringArray(["10", "10", "0", "35", "200"]); if t.size() < 5: return
+	var s := float(t[2]); var m := float(t[1]) + s / 60.0; var h := fmod(float(t[0]), 12.0) + m / 60.0; sun = float(t[3]); sun_at = float(t[4])
+	for c: Array in hands: c[0].rotation.z = -TAU * h / 12.0; c[1].rotation.z = -TAU * m / 60.0; c[2].rotation.z = -TAU * s / 60.0
+	if sky: var a := deg_to_rad(sun); var b := deg_to_rad(sun_at - 180.0); sky.set_shader_parameter("sun", Vector3(sin(b) * cos(a), sin(a), cos(b) * cos(a)))      # the entrance looks south
+
+## The hands of a clock whose middle is here, on its face (+Z).
+func _clock(on: Node3D, at: Vector3) -> void:
+	var c := Node3D.new(); Build.moves(c); c.position = at; on.add_child(c); var all: Array = []
+	for q: Array in [[0.60, 0.085, 0.030, "brass"], [0.80, 0.060, 0.058, "brass"], [0.84, 0.018, 0.080, "coral"]]: var n := Node3D.new(); c.add_child(n); n.add_child(Build.box(Vector3(0, q[0] * 0.5 - 0.07, q[2]), Vector3(q[1], q[0] + 0.14, 0.018), q[3])); all.append(n)
+	var hub := MeshInstance3D.new(); var k := CylinderMesh.new(); k.top_radius = 0.075; k.bottom_radius = 0.085; k.height = 0.05; k.radial_segments = 20; k.rings = 1; hub.mesh = k; hub.material_override = Build.mat("brass"); hub.rotation.x = PI / 2; hub.position.z = 0.112; c.add_child(hub); hands.append(all)
 
 func build(h: Node3D, d: Dictionary) -> void:
-	host = h; data = d; name = "Hall"
+	host = h; data = d; name = "Hall"; set_meta("joins", Vector3(40, 40, 18))
 	var low: Array = []; var high: Array = []
 	for pinned in [true, false]:         # shops with a unit of their own first; the others fill the gaps in order
 		for s: Dictionary in d.get("shops", []):
@@ -62,7 +86,7 @@ func build(h: Node3D, d: Dictionary) -> void:
 		var f: Node3D = fronts[id]; var sum := f.position; var n := 1
 		for o: Node3D in others[id]: if o.upper == f.upper: sum += o.position; n += 1
 		f.room = Transform3D(f.basis, sum / n) * Transform3D(Basis.IDENTITY, Vector3(0, 0, -f.deep))
-	_sky(); _shell(); _floor(); _far_end(); _furniture()
+	_sky(); _shell(); _floor(); _far_end(); _furniture(); _utah()
 
 func _row_z(i: int) -> float: return -6.0 - floorf(i / 2.0) * BAY
 func _put(n: String, p: Vector3, turn := 0.0, tint := {}) -> Node3D: var m := Build.piece(M + n + ".glb", tint, Vector3(0.5, 0.5, 0.5)); m.position = p; m.rotation.y = turn; add_child(m); return m
@@ -70,7 +94,7 @@ func _put(n: String, p: Vector3, turn := 0.0, tint := {}) -> Node3D: var m := Bu
 func _upper_wall(s: float, z: float) -> void: _put("upper_wall", Vector3(0, 0, z), 0.0 if s < 0 else PI); Build.solid(self, Vector3(s * (HALF + 0.05), UP + 1.5, z), Vector3(0.5, 3.0, BAY))
 
 func _sky() -> void:
-	var m := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = 78; s.height = 156; s.radial_segments = 24; s.rings = 12; m.mesh = s; m.position = Vector3(0, 0, (z_near + z_far) * 0.5); var mat := ShaderMaterial.new(); mat.shader = preload("res://mall/shaders/sky.gdshader"); m.material_override = mat; add_child(m)
+	var m := MeshInstance3D.new(); var s := SphereMesh.new(); s.radius = 78; s.height = 156; s.radial_segments = 24; s.rings = 12; m.mesh = s; m.position = Vector3(0, 0, (z_near + z_far) * 0.5); sky = ShaderMaterial.new(); sky.shader = preload("res://mall/shaders/sky.gdshader"); m.material_override = sky; add_child(m)
 
 func _shell() -> void:
 	var bays := int((z_near - z_far) / BAY)
@@ -84,10 +108,10 @@ func _shell() -> void:
 		for s: float in [-1.0, 1.0]: var z := -2.0 - BAY * r; _put("pillar", Vector3(s * (HALF - 0.1), 0, z), -s * PI / 2); Build.solid(self, Vector3(s * (HALF - 0.1), 2.1, z), Vector3(0.32, 4.24, 0.62)); add_child(Build.box(Vector3(s * (HALF - 0.05), UP + 1.38, z), Vector3(0.3, 2.76, 0.62), "cream")); add_child(Build.box(Vector3(s * (HALF - 0.07), UP + 2.6, z), Vector3(0.36, 0.1, 0.68), "brass"))
 	var long := z_near - z_far; var mid := (z_near + z_far) * 0.5; var walk := z_near - z_far - LAND; var walk_z := (z_near + z_far + LAND) * 0.5
 	for s: float in [-1.0, 1.0]:
-		Build.solid(self, Vector3(s * (HALF + EDGE) * 0.5, UP - 0.175, walk_z), Vector3(HALF - EDGE, 0.35, walk)); Build.solid(self, Vector3(s * (EDGE + 0.07), UP + 0.53, walk_z), Vector3(0.12, 1.06, walk))
+		Build.solid(self, Vector3(s * (HALF + EDGE) * 0.5, UP - 0.175, walk_z), Vector3(HALF - EDGE, 0.35, walk)); Build.rail(self, Vector3(s * (EDGE + 0.07), UP, walk_z), Vector2(0.12, walk))
 		Build.solid(self, Vector3(s * (HALF + 0.25), 8.6, mid), Vector3(0.5, 2.6, long))
 	for e: Array in [[z_near, PI, 0.2], [z_far, 0.0, -0.2]]:
-		var w := _put("end_wall", Vector3(0, 0, e[0]), e[1]); var at := w.find_child("sign", true, false) as Node3D; var l := Build.label(str(data.get("title", "The Mall")).to_upper(), plain, 5.4, 0.6, Color.html("ffd98a"), 1.1); l.position = (at.position if at else Vector3(0, 3.7, 0.12)) + Vector3(0, 0, 0.03); w.add_child(l)
+		var w := _put("end_wall", Vector3(0, 0, e[0]), e[1]); var at := w.find_child("sign", true, false) as Node3D; var l := Build.label(str(data.get("title", "The Mall")).to_upper(), plain, 5.4, 0.6, Color.html("ffd98a"), 1.1); l.position = (at.position if at else Vector3(0, 3.7, 0.12)) + Vector3(0, 0, 0.03); w.add_child(l); _clock(w, Vector3(0, 6.6, 0.306))
 		Build.solid(self, Vector3(0, 5, e[0] + e[2] * 0.65), Vector3(HALF * 2 + 1, 10, 0.5)); Build.solid(self, Vector3(0, 6.6, e[0] - e[2]), Vector3(1.9, 1.9, 0.5))      # the wall and its clock
 		for s: float in [-1.0, 1.0]: Build.solid(self, Vector3(s * 5.68, UP * 0.5, e[0] - e[2] * 0.72), Vector3(0.74, UP - 0.02, 0.29))      # its two pilasters
 	Build.solid(self, Vector3(0, 10.4, mid), Vector3(HALF * 2 + 1, 0.5, long))
@@ -111,8 +135,8 @@ func _floor() -> void:
 
 func _far_end() -> void:
 	var front := z_far + LAND; _put("landing", Vector3(0, 0, front))
-	Build.solid(self, Vector3(0, UP - 0.175, front - LAND * 0.5), Vector3(HALF * 2, 0.35, LAND)); Build.solid(self, Vector3(-2.76, UP + 0.53, front - 0.05), Vector3(2.1, 1.06, 0.12))
-	for x: float in [-1.67, 1.75, 3.8]: Build.solid(self, Vector3(x, UP + 0.53, front - 0.14 if x > 3.0 else front - 0.05), Vector3(0.12, 1.06, 0.12))
+	Build.solid(self, Vector3(0, UP - 0.175, front - LAND * 0.5), Vector3(HALF * 2, 0.35, LAND)); Build.rail(self, Vector3(-2.76, UP, front - 0.05), Vector2(2.1, 0.12))
+	for x: float in [-1.67, 1.75, 3.8]: Build.rail(self, Vector3(x, UP, front - 0.14 if x > 3.0 else front - 0.05), Vector2(0.12, 0.12))
 	for s: float in [-1.0, 1.0]: Build.post(self, Vector3(s * 5.4, 0, front - 0.5), 0.32, 4.3)
 	var ride := Ride.new(); add_child(ride); ride.position = Vector3(0, 0, front + Ride.LONG); ride.setup(host)
 	var lift := Lift.new(); lift.position = Vector3(2.8, 0, front + 0.98); add_child(lift); lift.setup(host); Build.shade(self, Vector3(2.8, UNDER, front + 0.98), Vector2(2.1, 2.1), 0.35)
@@ -142,6 +166,7 @@ func _bin(b: Node3D) -> void:
 
 ## Take a pretzel, three bites, and a new one lies in the cart a little later.
 func _pretzels(cart: Node3D) -> void:
+	for i in range(1, 7): Build.moves(cart.find_child("pretzel_%d" % i, true, false))
 	var give := func() -> void:
 		for i in range(1, 7):
 			var z := cart.find_child("pretzel_%d" % i, true, false) as Node3D
@@ -160,7 +185,7 @@ func _pretzels(cart: Node3D) -> void:
 func _wishes(fz: float) -> void:
 	var last := [0]; var toss := func() -> void:
 		if Time.get_ticks_msec() - last[0] < 1200: return
-		last[0] = Time.get_ticks_msec(); var coin := MeshInstance3D.new(); var d := CylinderMesh.new(); d.top_radius = 0.022; d.bottom_radius = 0.022; d.height = 0.005; d.radial_segments = 10; d.rings = 1; coin.mesh = d; coin.material_override = Build.mat("brass"); add_child(coin)
+		last[0] = Time.get_ticks_msec(); var coin := MeshInstance3D.new(); Build.moves(coin); var d := CylinderMesh.new(); d.top_radius = 0.022; d.bottom_radius = 0.022; d.height = 0.005; d.radial_segments = 10; d.rings = 1; coin.mesh = d; coin.material_override = Build.mat("brass"); add_child(coin)
 		var cam: Camera3D = host.walker.cam; var from := to_local(cam.global_position + cam.global_basis * Vector3(0.1, -0.15, -0.3)); var way := Vector2(from.x, from.z - fz).normalized() * randf_range(0.9, 1.7); var to := Vector3(way.x, 0.42, fz + way.y); var t := create_tween()
 		t.tween_method(func(k: float) -> void: coin.position = from.lerp(to, k) + Vector3(0, sin(k * PI) * 0.7, 0); coin.rotation = Vector3(k * 23.0, k * 5.0, 0), 0.0, 1.0, 0.75); t.tween_callback(func() -> void: host.sound("splash", coin); host.tell("Make a wish.")); t.tween_property(coin, "position:y", 0.2, 0.8); t.tween_callback(coin.queue_free)
 	host.add_target({"id": "fountain", "node": self, "at": Vector3(0, 0.7, fz), "reach": 4.3, "aim": 0.8, "title": "Fountain", "text": "", "verb": "toss a coin", "act": toss})

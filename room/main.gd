@@ -7,7 +7,7 @@ var sent_to := ""                    # the shop named in the address, until its 
 
 func start() -> void:
 	note = ""
-	hall = Hall.new(); add_zone(hall, Transform3D.IDENTITY, data)
+	hall = Hall.new(); add_zone(hall, Transform3D.IDENTITY, data, Callable(), true)
 	home_spot = Transform3D(Basis.IDENTITY, Vector3(0, 0.05, 4.3)); walker.place(home_spot.origin, 0.0)
 	if js and hall.fronts.has(str(js.inside)) and hall.fronts[str(js.inside)].kind == "room": sent_to = str(js.inside); note = "Opening %s…" % hall.fronts[sent_to].shop.name
 	if js and str(js.spot) != "": outside(str(js.spot))
@@ -29,8 +29,9 @@ func pack_arrived(id: String, path: String, text: String) -> void:
 	var f: Node3D = hall.fronts.get(id); var d: Variant = JSON.parse_string(text)
 	if f == null or f.shut == null or not d is Dictionary or not ProjectSettings.load_resource_pack(path, false): return
 	var script: Variant = load(str(d.script)); if not script is GDScript: return
-	var zone: Node3D = script.new(); add_zone(zone, f.room_at(), d.data); f.open_up(zone); for o: Node3D in hall.others.get(id, []): o.open_up(zone)
-	if id == sent_to: _arrive()
+	var zone: Node3D = script.new(); add_zone(zone, f.room_at(), d.data, func() -> void:
+		f.open_up(zone); for o: Node3D in hall.others.get(id, []): o.open_up(zone)
+		if id == sent_to: _arrive())
 
 func pack_loading(id: String, part: float) -> void:
 	var f: Node3D = hall.fronts.get(id)
