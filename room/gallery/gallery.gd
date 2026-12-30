@@ -30,6 +30,8 @@ var pics: Array[Pic] = []
 var shows := {}                      # exhibit id -> {hall, gate, sign, open, asked, node}
 var end := -20.0
 var here_now := false
+var window: StandardMaterial3D        # the skylight: what one sees through it is the time of day in Utah
+var _lit := -INF
 var plain: Font = preload("res://kit/fonts/Righteous-Regular.ttf")
 var serif: Font = preload("res://gallery/fonts/CinzelDecorative-Bold.ttf")
 
@@ -42,7 +44,7 @@ func _sign(on: Node3D, spot: String, t: String, w: float, h: float, c: String, f
 	var l := Build.label(t, f, w, h, Color.html(c), 1.05); l.transform = at.transform.orthonormalized(); l.translate_object_local(Vector3(0, 0, 0.012)); on.add_child(l); return l
 
 func build(h: Node3D, d: Dictionary) -> void:
-	host = h; data = d; name = "Gallery"; var names: Array[String] = []; var by := {}
+	host = h; data = d; name = "Gallery"; set_meta("joins", Vector3(40, 40, 40)); var names: Array[String] = []; var by := {}
 	for p: Dictionary in d.get("pictures", []):
 		if not by.has(p.room): by[p.room] = []; names.append(p.room)
 		by[p.room].append(p)
@@ -146,7 +148,7 @@ func _plane(on: Node3D, x0: float, x1: float, z0: float, z1: float, y: float, m:
 func _boards() -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = preload("res://gallery/shaders/boards.gdshader"); return m
 
 func _room(a: Hall) -> void:
-	a.node = Node3D.new(); a.node.name = "Room"; add_child(a.node); var x0 := a.side * (HALL + T); var x1 := a.side * (HALL + T + DEEP); var h := a.side * T * 0.5; a.arch = Vector3(a.side * (HALL + T * 0.5), 0, (a.z0 + a.z1) * 0.5)
+	a.node = Node3D.new(); a.node.name = "Room"; a.node.set_meta("joins", Vector3(40, 40, 40)); add_child(a.node); var x0 := a.side * (HALL + T); var x1 := a.side * (HALL + T + DEEP); var h := a.side * T * 0.5; a.arch = Vector3(a.side * (HALL + T * 0.5), 0, (a.z0 + a.z1) * 0.5)
 	var lo := minf(x0, x1 + h * 2); var hi := maxf(x0, x1 + h * 2); _wall(a.node, Vector3(x1 + h, 0, a.z0), Vector3(x1 + h, 0, a.z1), a.tint)
 	if a.before == "": _wall(self, Vector3(lo, 0, a.z0 + T * 0.5), Vector3(hi, 0, a.z0 + T * 0.5), a.tint)
 	_wall(self, Vector3(lo, 0, a.z1 - T * 0.5), Vector3(hi, 0, a.z1 - T * 0.5), a.after if a.after != "" else a.tint, [], a.tint)
@@ -174,7 +176,7 @@ func _atrium() -> void:
 	# a long skylight down the middle
 	var ceil := Build.mat("ceil", {"ceil": "efe9de"}); _plane(self, -HALL - T, HALL + T, 0.0, -PORCH.x, PORCH.y, ceil, false); add_child(Build.box(Vector3(0, (PORCH.y + HIGH) * 0.5, -PORCH.x + 0.01), Vector3((HALL + T) * 2, HIGH - PORCH.y, 0.02), "ceil", {"ceil": "efe9de"}))
 	for s: float in [-1.0, 1.0]: _plane(self, s * 1.3, s * (HALL + T), -PORCH.x, end, HIGH, ceil, false)
-	_plane(self, -1.3, 1.3, -PORCH.x, -SKYLIGHT, HIGH, ceil, false); _plane(self, -1.3, 1.3, -SKYLIGHT, end, HIGH + 0.35, Build.mat("glow_b", {"glow_b": "d5e8fb"}), false)
+	_plane(self, -1.3, 1.3, -PORCH.x, -SKYLIGHT, HIGH, ceil, false); window = (Build.mat("glow_b", {"glow_b": "d5e8fb"}) as StandardMaterial3D).duplicate(); _plane(self, -1.3, 1.3, -SKYLIGHT, end, HIGH + 0.35, window, false); Build.moves(get_child(-1))
 	for s: float in [-1.0, 1.0]: add_child(Build.box(Vector3(s * 1.3, HIGH + 0.15, (end - SKYLIGHT) * 0.5), Vector3(0.08, 0.42, -end - SKYLIGHT - 0.02), "white", TINT))
 	for e: Array in [[-SKYLIGHT, -0.02], [end, 0.02]]: add_child(Build.box(Vector3(0, HIGH + 0.18, e[0] + e[1]), Vector3(2.7, 0.4, 0.1), "white", TINT))
 	# a plum dado with a brass line, so the long hall isn't one white wall
@@ -201,14 +203,14 @@ func _plant(p: Vector3) -> void: _put("gallery_plant", p, p.z); Build.post(self,
 # ---------------------------------------------------------------- exhibits: open or closed
 
 func _gate(id: String) -> void:
-	var s: Dictionary = shows[id]; var a: Hall = s.hall; var gate := _put("gallery_gate", a.arch, -a.side * PI / 2); _sign(gate, "sign", "Closed", 1.0, 0.24, "5c2f3a"); Build.solid(gate, Vector3(0, 1.4, 0), Vector3(DOOR.x, DOOR.y, 0.2)); s.gate = gate; s.node = null
+	var s: Dictionary = shows[id]; var a: Hall = s.hall; var gate := _put("gallery_gate", a.arch, -a.side * PI / 2); _sign(gate, "sign", "Closed", 1.0, 0.24, "5c2f3a"); Build.solid(gate, Vector3(0, 1.4, 0), Vector3(DOOR.x, DOOR.y, 0.2)); Build.moves(gate); s.gate = gate; s.node = null
 	var dark := Build.box(Vector3(0, DOOR.y * 0.5, -0.12), Vector3(DOOR.x, DOOR.y, 0.02), "dark", {"dark": "17132b"}); gate.add_child(dark)
 	host.add_target({"id": "gate:" + id, "node": gate, "at": Vector3(0, 1.5, 0.2), "reach": 3.0, "title": "Closed", "text": "This room isn't open right now.", "verb": ""})
 
 ## Asks the server. It alone decides; this only shows what it said.
 func _ask(id: String) -> void:
 	var s: Dictionary = shows[id]; if s.waiting or host.js == null: return
-	s.waiting = true; s.asked = Time.get_ticks_msec() / 1000.0; var r := HTTPRequest.new(); r.accept_gzip = false; add_child(r)
+	s.waiting = true; s.asked = Time.get_ticks_msec() / 1000.0; var r := HTTPRequest.new(); r.accept_gzip = false; r.download_chunk_size = 1 << 23; add_child(r)
 	r.request_completed.connect(func(_a: int, code: int, _h: PackedStringArray, body: PackedByteArray) -> void:
 		s.waiting = false; r.queue_free()
 		var d: Variant = JSON.parse_string(body.get_string_from_utf8()) if code == 200 else null
@@ -218,7 +220,7 @@ func _ask(id: String) -> void:
 
 func _open(id: String, d: Dictionary) -> void:
 	var s: Dictionary = shows[id]; if s.open: return
-	s.open = true; var a: Hall = s.hall; var n := Node3D.new(); a.node.add_child(n); s.node = n; var base := str(data.get("exhibits_at", "../exhibits/")) + id + "/"
+	s.open = true; var a: Hall = s.hall; var n := Node3D.new(); Build.moves(n); a.node.add_child(n); s.node = n; var base := str(data.get("exhibits_at", "../exhibits/")) + id + "/"
 	if host.js: host.js.learn(JSON.stringify(_stations(id, d)), host.js.absolute(base))
 	for p: Dictionary in d.pictures: p.credit = str(d.artist)
 	_hang(a, d.pictures, n, base, "show:%s:" % id)
@@ -250,6 +252,7 @@ func watch(p: Vector3, is_here: bool) -> void:
 	visible = p.z < 8.0 and absf(p.x) < 16.0 and absf(p.y) < 3.0; var came := is_here and not here_now; here_now = is_here
 	if not visible: return
 	var now := Time.get_ticks_msec() / 1000.0
+	if window and host.js and now - _lit > 5.0 and host.js.utah != null: _lit = now; var up := float(str(host.js.utah()).get_slice(",", 3)); window.albedo_color = Color.html("26305c").lerp(Color.html("d5e8fb"), smoothstep(-7.0, 9.0, up)).lerp(Color.html("ffb58a"), smoothstep(-7.0, 0.0, up) * (1.0 - smoothstep(4.0, 18.0, up)) * 0.6)
 	for id: String in shows:
 		var s: Dictionary = shows[id]; var near: float = p.distance_to((s.hall as Hall).arch)
 		if came or (is_here and near < 9.0 and now - s.asked > AGAIN) or s.asked < 0.0: _ask(id)

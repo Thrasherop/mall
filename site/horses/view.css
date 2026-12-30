@@ -1,0 +1,14 @@
+/* The close look at a horse. Inside the kit's panel, so the colours are the page's: see kit.css. */
+.hv{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(250px,1fr);gap:20px;height:100%;min-height:0}
+.hv-stage{position:relative;min-height:300px;border-radius:10px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#7d8b90,#3a4447 75%)}
+.hv-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}.hv-canvas:active{cursor:grabbing}.hv-canvas:focus-visible{box-shadow:inset 0 0 0 3px var(--b)}
+.hv-wait{position:absolute;inset:0;margin:auto!important;height:1.5em;width:max-content;max-width:90%;color:#fff}
+.hv-tools{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:14px;align-items:center;pointer-events:none;color:#fff;font-size:14px;text-shadow:0 1px 3px #000}#roomkit .hv-tools button,.hv-tools button{pointer-events:auto;background:#10201bd9;color:#fff}
+.hv-side{overflow:auto;min-height:0;padding-right:4px}.hv-side p{margin:0 0 10px}.hv-side h3{margin:16px 0 8px;font-size:18px}
+.hv-status{display:inline-block;padding:4px 12px;border-radius:20px;font-weight:700}.hv-approved{background:#e7b43c;color:#2b1d00}.hv-review{background:#2f6fd6;color:#fff}
+.hv-picks{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}#roomkit .hv-picks [aria-pressed=true],.hv-picks [aria-pressed=true]{background:var(--b);color:var(--c);border-color:transparent}
+.hv-side textarea{width:100%;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:10px 12px;border-radius:8px;border:1px solid #ffffff50;background:#0003;color:inherit;resize:vertical}.hv-side textarea:focus-visible{outline:3px solid var(--b)}
+.hv-said{min-height:1.5em;font-size:14px}.hv-old{padding:10px 14px;margin:0 0 10px;border-radius:8px;background:#ffffff14}.hv-old span{display:block;font-size:14px;color:var(--d)}.hv-old p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.hv-stl{font-size:14px}.hv-get{display:block;width:max-content;max-width:100%;margin-bottom:4px;padding:9px 16px;border-radius:8px;background:#ffffff1c;border:1px solid #ffffff30;color:inherit;font-weight:600;font-size:15px;text-decoration:none}.hv-get:hover{background:#ffffff30}
+.hv-all{margin-top:14px}
+@media(max-width:760px){.hv{display:block;height:auto}.hv-stage{height:min(52vh,420px);margin-bottom:16px}.hv-side{overflow:visible}.hv-tools span{font-size:13px}}

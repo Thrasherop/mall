@@ -1,0 +1,17 @@
+{
+  "about": "Which horses stand on their pedestal, one line each, always the best version so far. The model is in the folder pedestals, named after the horse and the round: joan-of-arc-r5.glb. status is \"review\" (a blue pedestal) or \"approved\" (a gold one). See docs/HORSES.md.",
+  "by": "GPT-6.3 Astra",
+  "horses": [
+    { "name": "Dust Bunny", "round": 2, "status": "approved" },
+    { "name": "Carrot Cake", "round": 2, "status": "approved" },
+    { "name": "Belinda", "round": 4, "status": "review" },
+    { "name": "Ebony", "round": 6, "status": "review" },
+    { "name": "Joan of Arc", "round": 5, "status": "review" },
+    { "name": "Lightfoot", "round": 4, "status": "review" },
+    { "name": "Marion", "round": 3, "status": "review" },
+    { "name": "Morning Dove", "round": 4, "status": "review" },
+    { "name": "Sophia", "round": 4, "status": "review" },
+    { "name": "Thunderbolt", "round": 3, "status": "review" },
+    { "name": "Tiger Eye", "round": 3, "status": "review" }
+  ]
+}
