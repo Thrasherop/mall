@@ -2,7 +2,7 @@
 # 1. Export the 3D hall.  2. Assemble and compress the site.  3. Serve it with Caddy.
 
 # The arcade this mall is built with: one exact build. tools/arcade.mjs changes it, and a pull request proposes each new one.
-ARG ARCADE=ghcr.io/thrasherop/arcade:build-7@sha256:02fa0f6b38eeb0c2e97128d325e09cbfac757c35078629b080537fb5a3514b87
+ARG ARCADE=ghcr.io/thrasherop/arcade:build-8@sha256:f685e5866bd258fe5a2a2fe93f28be609819a016af1a5b1be0c54b01a0f10323
 
 # The room kit, exactly the release and commit in package-lock.json. It lands in site/kit and room/kit.
 FROM node:22-bookworm-slim AS kit
