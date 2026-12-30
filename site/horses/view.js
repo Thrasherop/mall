@@ -1,17 +1,10 @@
 // Looking closely at a horse, and reviewing it: turn it, zoom in, painted or plain, a note, a verdict, and its printable file. Used at
-// the pedestals in the 3D mall and by the plain page. Notes stay in this browser until someone downloads them at the front.
+// the pedestals in the 3D mall and by the plain page. The notes themselves are in notes.js.
 (() => {
-  const h = RoomKit.h, KEY = 'stables:notes', AT = new URL('../horses/', location.href).href, today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const h = RoomKit.h, N = HorseNotes, { entry, before, list, today } = N, AT = new URL('../horses/', location.href).href;
   const day = (d) => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(d ?? ''); return m ? `${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m[2] - 1]} ${+m[3]}, ${m[1]}` : ''; };
   const MB = (n) => `${Math.max(1, Math.round(n / 1e6))} MB`, VERDICT = { approved: 'signed off', changes: 'needs changes' };
 
-  /* ---- notes: { "Sophia": [{ round, verdict, note, date }] }. A note belongs to the round it was written on. */
-  let mem = {}, kept = true; const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? '{}'); return v && typeof v === 'object' ? v : {}; } catch { return mem; } };
-  const save = (all) => { mem = all; try { localStorage.setItem(KEY, JSON.stringify(all)); kept = true; navigator.storage?.persist?.().catch(() => {}); } catch { kept = false; } changed(); };
-  const heard = new Set(), changed = () => { for (const f of heard) f(); }; window.addEventListener('storage', (e) => { if (e.key === KEY) changed(); });      // also from another tab
-  const entry = (name, round) => (load()[name] ?? []).find((n) => n.round === round) ?? null, before = (name, round) => (load()[name] ?? []).filter((n) => n.round < round).sort((a, b) => b.round - a.round);
-  const write = (name, round, v) => { const all = load(), l = (all[name] ?? []).filter((n) => n.round !== round); if (v.verdict || v.note.trim()) l.push({ round, verdict: v.verdict ?? null, note: v.note.trim(), date: today() }); if (l.length) all[name] = l.sort((a, b) => a.round - b.round); else delete all[name]; save(all); };
-  const list = () => Object.entries(load()).flatMap(([horse, l]) => l.map((n) => ({ horse, round: n.round, verdict: n.verdict ?? null, note: n.note, date: n.date }))).sort((a, b) => a.horse.localeCompare(b.horse) || a.round - b.round);
   const download = () => { const notes = list(), u = URL.createObjectURL(new Blob([JSON.stringify({ made: today(), notes }, null, 2) + '\n'], { type: 'application/json' })); h('a', { href: u, download: `horse-notes-${today()}.json` }).click(); setTimeout(() => URL.revokeObjectURL(u), 60000); return notes.length; };
 
   /* ---- the picture */
@@ -54,29 +47,45 @@ void main() {
 
   /** x: a horse from the catalog. kit: anything with panel(title, how) -> { fill, close, open }. next: shows the one after it (optional). */
   function open(x, kit, next) {
-    if (!x?.model) return; const box = kit.panel(x.name, { wide: true, closed: () => { show?.close(); show = null; done(); } }); if (!box) return; let show = null; const done = flush;
+    if (!x?.model) return; const box = kit.panel(x.name, { wide: true, closed: () => { show?.close(); show = null; flush(); for (const f of offs) f(); } }); if (!box) return; let show = null; const offs = [];
     const canvas = h('canvas', { class: 'hv-canvas', tabindex: '0', 'aria-label': `${x.name} in 3D. Drag to turn it, use the wheel to zoom.` }), wait = h('p', { class: 'hv-wait', role: 'status' }, 'One moment…');
     const look = h('button', { type: 'button', class: 'hv-look', hidden: true, onclick: () => { show.paint(!show.painted); look.textContent = show.painted ? 'Show it plain grey' : 'Show it painted'; } }, 'Show it plain grey');
-    const mine = entry(x.name, x.round) ?? { verdict: null, note: '' }, old = before(x.name, x.round), text = h('textarea', { rows: '6', maxlength: '4000', 'aria-label': `Your note about ${x.name}`, placeholder: 'What is good, what should change?' }); text.value = mine.note; let verdict = mine.verdict, timer = 0;
-    const said = h('p', { class: 'rk-dim hv-said', role: 'status' }), pick = (v, label) => h('button', { type: 'button', 'data-verdict': v, 'aria-pressed': String(verdict === v), onclick: () => { verdict = verdict === v ? null : v; for (const b of picks.children) b.setAttribute('aria-pressed', String(b.dataset.verdict === verdict)); keep(); } }, label), picks = h('div', { class: 'hv-picks', role: 'group', 'aria-label': 'Your verdict' }, pick('approved', 'Sign it off'), pick('changes', 'Ask for changes'));
-    const keep = () => { clearTimeout(timer); timer = 0; write(x.name, x.round, { verdict, note: text.value }); said.textContent = !kept ? "This browser doesn't keep notes. Download them before you close the page." : verdict || text.value.trim() ? 'Kept in this browser. Download all notes at the front of the Stables.' : ''; }; function flush() { if (timer) keep(); } text.oninput = () => { clearTimeout(timer); timer = setTimeout(keep, 400); }; text.onblur = flush;
-    if (mine.note || mine.verdict) said.textContent = `Kept in this browser since ${day(mine.date)}.`;
+    const old = before(x.name, x.round), text = h('textarea', { rows: '6', maxlength: '4000', 'aria-label': `Your note about ${x.name}`, placeholder: 'What is good, what should change?' }); let verdict = null, timer = 0;
+    const said = h('p', { class: 'rk-dim hv-said', role: 'status' }), two = h('div'), pick = (v, label) => h('button', { type: 'button', 'data-verdict': v, 'aria-pressed': String(verdict === v), onclick: () => { verdict = verdict === v ? null : v; press(); keep(); } }, label), press = () => { for (const b of picks.children) b.setAttribute('aria-pressed', String(b.dataset.verdict === verdict)); }, picks = h('div', { class: 'hv-picks', role: 'group', 'aria-label': 'Your verdict' }, pick('approved', 'Sign it off'), pick('changes', 'Ask for changes'));
+    const keep = () => { clearTimeout(timer); timer = 0; N.write(x.name, x.round, { verdict, note: text.value }); draw(); }; function flush() { if (timer) keep(); } text.oninput = () => { clearTimeout(timer); timer = setTimeout(keep, 400); draw(); }; text.onblur = flush;
+    let shown = ''; const draw = () => {
+      const n = entry(x.name, x.round), at = N.state(x.name, x.round), state = timer && N.person !== null && ['none', 'saved'].includes(at) ? 'saving' : at; if (!timer) { if ((n?.note ?? '') !== text.value.trim()) text.value = n?.note ?? ''; verdict = n?.verdict ?? null; press(); }      // it may have changed on another device
+      said.textContent = !N.kept && !(state === 'saved') && n ? "This browser doesn't keep notes. Download them before you close the page." : state === 'here' ? N.dead ? 'Only kept in this browser: your review link doesn\'t work any more. Ask for a new one.' : `Kept in this browser since ${day(n.date)}. Download all notes at the front of the Stables.` : { saved: n ? `Saved${n.date === today() ? '' : `, ${day(n.date)}`}.` : 'Saved: nothing written.', saving: 'Saving…', waiting: 'Not saved yet. It stays in this browser, and is sent as soon as the mall can be reached.', clash: 'Not saved yet. Please choose.' }[state] ?? '';
+      const c = N.clash(x.name, x.round), now = JSON.stringify(c); if (now !== shown) { shown = now; two.replaceChildren(...(c ? [clash(x.name, x.round, c)] : [])); }
+    };
     const stl = h('p', { class: 'hv-stl', hidden: true }), file = `stl/${x.slug}-r${x.round}.stl`; fetch(AT + file, { method: 'HEAD', cache: 'no-store' }).then((r) => { const n = +r.headers.get('content-length'); if (!r.ok || !n || /html/.test(r.headers.get('content-type') ?? '')) return; stl.append(h('a', { href: AT + file, download: `${x.name} R${x.round}.stl`, class: 'hv-get' }, `Download the STL (${MB(n)})`), x.status === 'approved' ? 'The full model, for printing.' : 'Still in review: this round may not be the last.'); stl.hidden = false; }).catch(() => {});
+    draw(); offs.push(N.onChange(draw), N.onLeave(flush));
     box.fill(h('div', { class: 'hv' }, h('div', { class: 'hv-stage' }, canvas, wait, h('div', { class: 'hv-tools' }, look, h('span', {}, matchMedia('(pointer:coarse)').matches ? 'Drag to turn, pinch to zoom' : 'Drag to turn, wheel to zoom, right button to move'))),
-      h('div', { class: 'hv-side' }, h('p', { class: `hv-status hv-${x.status}` }, `Round ${x.round}: ${x.status === 'approved' ? 'signed off' : 'in review'}`), h('p', {}, `${x.kind}. ${x.coat}.${x.by ? ` Sculpted by ${x.by}.` : ''}`), h('h3', {}, 'Your review'), picks, text, said,
+      h('div', { class: 'hv-side' }, h('p', { class: `hv-status hv-${x.status}` }, `Round ${x.round}: ${x.status === 'approved' ? 'signed off' : 'in review'}`), h('p', {}, `${x.kind}. ${x.coat}.${x.by ? ` Sculpted by ${x.by}.` : ''}`), h('h3', {}, 'Your review'), two, picks, text, said,
         old.map((n) => h('div', { class: 'hv-old' }, h('b', {}, `About round ${n.round}, an earlier one`), h('span', {}, [n.verdict && VERDICT[n.verdict], day(n.date)].filter(Boolean).join(', ')), n.note && h('p', {}, n.note))), stl, next && h('p', {}, h('button', { type: 'button', onclick: () => { box.close(); next(); } }, 'Next horse')))));
     fetchShape(x.model, (t) => { wait.textContent = t; }).then((s) => { if (!box.open) return; show = stage(canvas, s); wait.hidden = true; look.hidden = !s.paint; api.stage = show; }).catch((e) => { wait.textContent = `It couldn't be shown. ${e.message}`; });
   }
 
+  /** Written on two devices: both versions stay until the reader has chosen. */
+  const clash = (name, round, o) => h('div', { class: 'hv-two', role: 'alert' }, h('b', {}, `${name}, round ${round}: you also wrote this on another device, ${day(o.date)}`), h('p', {}, [o.verdict && `Verdict: ${VERDICT[o.verdict]}.`, o.note || (o.verdict ? '' : 'There it is empty now.')].filter(Boolean).join('\n')), h('div', { class: 'rk-row' }, h('button', { type: 'button', onclick: () => N.settle(name, round, false) }, 'Use that one'), h('button', { type: 'button', onclick: () => N.settle(name, round, true) }, 'Keep what is here')));
+
   /** The desk at the front: everything written so far, and one file with all of it. */
   function desk(kit) {
-    const box = kit.panel('Your notes on the horses'); if (!box) return; const all = list(), say = h('p', { class: 'rk-dim', role: 'status' });
-    if (!all.length) return box.fill(h('p', {}, 'No notes yet. Go up to a horse on its pedestal, look at it from all sides, and write what you think. Blue pedestals wait for a verdict, gold ones are signed off.'), h('div', { class: 'rk-row' }, h('button', { type: 'button', class: 'rk-main', onclick: () => box.close() }, 'OK')));
-    let sure = false; const wipe = h('button', { type: 'button', onclick: () => { if (!sure) { sure = true; wipe.textContent = 'Really delete all notes?'; return; } save({}); box.close(); } }, 'Delete all notes');
-    box.fill(h('p', {}, `${all.length} ${all.length === 1 ? 'note' : 'notes'}, kept in this browser only. Download them to pass them on.`), h('div', { class: 'rk-row' }, h('button', { type: 'button', class: 'rk-main', onclick: () => { download(); say.textContent = 'Downloaded. Your notes stay here too, until you delete them.'; } }, 'Download all notes'), wipe), say, h('div', { class: 'hv-all' }, all.map((n) => h('div', { class: 'hv-old' }, h('b', {}, `${n.horse}, round ${n.round}`), h('span', {}, [n.verdict && VERDICT[n.verdict], day(n.date)].filter(Boolean).join(', ')), n.note && h('p', {}, n.note)))));
+    let off = null; const box = kit.panel('Your notes on the horses', { closed: () => off?.() }); if (!box) return; let sure = false, was = '';
+    const draw = () => {
+      const all = list(), two = N.person === null ? [] : N.clashes(), line = about(all.length), now = JSON.stringify([line, two]); if (now === was || !box.open) return; was = now; const say = h('p', { class: 'rk-dim', role: 'status' });
+      if (!all.length && !two.length) return box.fill(h('p', {}, 'No notes yet. Go up to a horse on its pedestal, look at it from all sides, and write what you think. Blue pedestals wait for a verdict, gold ones are signed off.'), h('div', { class: 'rk-row' }, h('button', { type: 'button', class: 'rk-main', onclick: () => box.close() }, 'OK')));
+      const wipe = h('button', { type: 'button', onclick: () => { if (!sure) { sure = true; wipe.textContent = 'Really delete all notes?'; return; } box.close(); N.clear(); } }, 'Delete all notes');
+      box.fill(h('p', {}, line), two.map((c) => clash(c.horse, c.round, c.other)), h('div', { class: 'rk-row' }, h('button', { type: 'button', class: 'rk-main', onclick: () => { download(); say.textContent = 'Downloaded. Your notes stay here too.'; } }, 'Download all notes'), N.person === null && wipe), say, h('div', { class: 'hv-all' }, all.map((n) => h('div', { class: 'hv-old' }, h('b', {}, `${n.horse}, round ${n.round}`), h('span', {}, [n.verdict && VERDICT[n.verdict], day(n.date)].filter(Boolean).join(', ')), n.note && h('p', {}, n.note)))));
+    }; draw(); off = N.onChange(draw);
   }
 
   /** What someone wrote about it, in a few words, for the prompt at the pedestal. */
   const says = (name, round) => { const n = entry(name, round); if (n) return n.verdict ? `You: ${VERDICT[n.verdict]}${n.note ? ', with a note' : ''}.` : 'You wrote a note.'; const o = before(name, round)[0]; return o ? `You wrote about round ${o.round}. This is a newer one.` : ''; };
-  const api = window.Horses = { open, desk, says, list, download, count: () => list().length, onChange: (f) => heard.add(f), stage: null };
+  /** One line on where the notes are. */
+  const about = (n) => { const w = N.waiting().length + N.clashes().length, some = `${n} ${n === 1 ? 'note' : 'notes'}`; return N.person === null ? `${some}, kept in this browser only. Download them to pass them on.` : `${some}. ${w ? `${w} not saved yet.` : 'All saved in the mall.'}`; };
+  /** For the plain page, where a review link leads: who one is here, or what is wrong with the link. Null for everyone else. */
+  const welcome = () => N.half ? h('p', { class: 'hv-hello' }, "This review link isn't complete. Copy the whole link and open it again.") : N.dead ? h('p', { class: 'hv-hello' }, "This review link doesn't work any more. Your notes are still in this browser. Ask for a new link, and they are saved again.") : N.person === null ? null
+    : h('p', { class: 'hv-hello' }, h('b', {}, `Hello${N.person ? ' ' + N.person : ''}. `), 'Choose a horse and write what you think. It is saved as you type, and you find it again on every device where you open your link.', !matchMedia('(pointer:coarse)').matches && innerWidth >= 800 && [' ', h('a', { href: '../room/#in=horses' }, 'Or walk through the Stables in 3D.')]);
+  const api = window.Horses = { open, desk, says, list, download, count: () => list().length, onChange: N.onChange, welcome, stage: null };
 })();

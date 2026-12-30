@@ -1,5 +1,5 @@
 # Plain HTTP inside the container. The reverse proxy in front handles HTTPS.
-# MALL_BIND, MALL_PORT, MALL_ROOT, MALL_ARCADE, MALL_EXHIBITS, MALL_STLS, MALL_STATE, MALL_WORLDS and MALL_SHARED are only set when running without Docker.
+# MALL_BIND, MALL_PORT, MALL_ROOT, MALL_ARCADE, MALL_EXHIBITS, MALL_STLS, MALL_STATE, MALL_WORLDS and MALL_DB are only set when running without Docker.
 {
 	admin off
 	auto_https off
@@ -58,11 +58,11 @@
 		}
 	}
 
-	# High scores, and things put down on the floor: a third container keeps them. It is optional.
-	@shared path /shared/state /shared/score /shared/drop /shared/take
-	handle @shared {
+	# Everything the mall keeps: high scores, things put down on the floor, reviewers' notes. Another container does that, mall-db, and
+	# says itself what may be asked. It is optional. The key of a private link comes as Authorization, which Caddy never logs.
+	handle /db/* {
 		header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
-		reverse_proxy {$MALL_SHARED:shared:8080} {
+		reverse_proxy {$MALL_DB:mall-db:8080} {
 			header_up X-Visitor {client_ip}
 			header_up -Cookie
 			header_up -X-Forwarded-For
@@ -152,9 +152,9 @@
 			precompressed br gzip
 		}
 	}
-	# Without that container the page hears that the service is off, and offers nothing of it.
+	# Without that container the page hears that it is off, and offers nothing of it.
 	handle_errors 502 503 504 {
-		@off path /shared/state /shared/score /shared/drop /shared/take
+		@off path /db/*
 		header @off Content-Type application/json
 		header @off Cache-Control no-store
 		respond @off `{"off":true}` 200
