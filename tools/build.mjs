@@ -2,7 +2,7 @@
 // Puts the finished site into dist/. Needs only Node 20+.
 //   node tools/build.mjs [--fast] [--no-local]
 // shops.local.json (not committed) can override a shop's fields by id, for trying things on this computer.
-import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { createHash } from 'node:crypto'; import { execFileSync } from 'node:child_process';
+import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { createHash } from 'node:crypto'; import { execFileSync } from 'node:child_process'; import { floorPlan } from './floor.mjs';
 const ROOT = path.resolve(import.meta.dirname, '..'), R = (...p) => path.join(ROOT, ...p), D = (...p) => path.join(ROOT, 'dist', ...p);
 const FAST = process.argv.includes('--fast'), LOCAL = !process.argv.includes('--no-local');
 const json = (f) => JSON.parse(fs.readFileSync(f, 'utf8')), sha = (b) => createHash('sha256').update(b).digest('hex');
@@ -58,6 +58,8 @@ if (room) {
   html = html.replace(m[0], () => `const GODOT_CONFIG = ${JSON.stringify(cfg)};`).replace(`src="${exe}.js"`, `src="${base}.js"`); fs.writeFileSync(page, html);
 } else console.log('  note: room/build is missing, so only the plain menu is included (run tools/build-room.sh)');
 fs.writeFileSync(D('mall.json'), JSON.stringify({ title: data.title, room, shops, empty, music: fs.existsSync(R('site/shared/mall-music.json')) ? json(R('site/shared/mall-music.json')) : null }));
+
+fs.writeFileSync(D('floor.json'), JSON.stringify(floorPlan(shops, empty, ARCADE && json(path.join(ARCADE, 'catalog.json')).layout)));      // for the shared service
 
 fs.mkdirSync(R('.cache'), { recursive: true }); if (ARCADE) fs.writeFileSync(R('.cache/arcade'), ARCADE);      // for tests/geometry.mjs
 await import('./public-rooms.mjs').then((m) => m.build({ R, D, shops, room, problems }));

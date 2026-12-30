@@ -2,12 +2,17 @@ extends "res://kit/host.gd"
 ## The mall: its hall, and the rooms behind its shops. Rooms from other sites arrive as packs while you walk.
 
 const Hall := preload("res://mall/hall.gd")
+const Floor := preload("res://mall/floor.gd")
 var hall: Node3D
+var floor_: Node                     # what visitors put down for each other
+var best := {}                       # the high scores, for rooms that show them
+var _scores_cb: JavaScriptObject
 var sent_to := ""                    # the shop named in the address, until its room is there
 
 func start() -> void:
 	note = ""
 	hall = Hall.new(); add_zone(hall, Transform3D.IDENTITY, data, Callable(), true)
+	floor_ = Floor.new(); add_child(floor_); floor_.setup(self); if js: _scores_cb = JavaScriptBridge.create_callback(_on_scores); js.onScores = _scores_cb
 	home_spot = Transform3D(Basis.IDENTITY, Vector3(0, 0.05, 4.3)); walker.place(home_spot.origin, 0.0)
 	if js and hall.fronts.has(str(js.inside)) and hall.fronts[str(js.inside)].kind == "room": sent_to = str(js.inside); note = "Opening %s…" % hall.fronts[sent_to].shop.name
 	if js and str(js.spot) != "": outside(str(js.spot))
@@ -31,7 +36,14 @@ func pack_arrived(id: String, path: String, text: String) -> void:
 	var script: Variant = load(str(d.script)); if not script is GDScript: return
 	var zone: Node3D = script.new(); add_zone(zone, f.room_at(), d.data, func() -> void:
 		f.open_up(zone); for o: Node3D in hall.others.get(id, []): o.open_up(zone)
+		floor_.show_all(); if zone.has_method("scores") and not best.is_empty(): zone.scores(best)
 		if id == sent_to: _arrive())
+
+## Both from the shared service. A room that has tables shows them itself; an empty list means the service is gone.
+func _on_scores(a: Array) -> void:
+	var d: Variant = JSON.parse_string(str(a[0])); best = d if d is Dictionary else {}
+	for z: Node3D in zones: if z.has_method("scores"): z.scores(best)
+	say()
 
 func pack_loading(id: String, part: float) -> void:
 	var f: Node3D = hall.fronts.get(id)

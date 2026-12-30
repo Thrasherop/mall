@@ -1,6 +1,6 @@
 # The mall's folder
 
-This folder runs **mall.thrasherop.dev**: a 3D mall with the arcade, library, gallery and Block Worlds. It's one container that serves a finished website. It has no accounts, no database and no visitor data.
+This folder runs **mall.thrasherop.dev**: a 3D mall with the arcade, library, gallery and Block Worlds. It's one container that serves a finished website. It has no accounts and no database, and it stores nothing about visitors.
 
 ## Quick reference
 
@@ -55,6 +55,8 @@ Two parts are kept out of the image:
 
 - **Exhibits** come from `exhibits/` here, because they're other people's work.
 - **Block Worlds** gets its downloads from a separate container, in the [worlds repo](https://github.com/Thrasherop/worlds) (private for now). Without it, that shop says its storeroom can't be reached, and the rest of the mall works.
+
+High scores and things visitors put down on the floor are kept by one more small container, with a folder and a README of its own. It's optional: without it the mall simply has neither, and nothing here needs to change when it comes or goes.
 
 ### Updating
 

@@ -4,6 +4,7 @@ A small 3D mall for `mall.thrasherop.dev`. Two floors, with escalators and a lif
 
 - **Shops:** all of them come from [shops.json](shops.json). Adding one is one entry: [docs/ADD-A-SHOP.md](docs/ADD-A-SHOP.md)
 - **The library and gallery, and closing an exhibit:** [docs/PUBLIC-ROOMS.md](docs/PUBLIC-ROOMS.md)
+- **High scores and the shared floor:** a separate, optional container keeps them. The page asks it through `/shared/…` (`site/shared/together.js`, `room/mall/floor.gd`); without it nothing of this is offered. `tools/floor.mjs` tells it where the floors are, and the arcade's `scores.json` which games have a table. Test with two browsers: `tests/shared.mjs`
 - **Block Worlds:** the list and the downloads come from a separate container, in the `worlds` repo. This repo holds the room (`room/worlds`) and its page (`site/worlds`). Test: `tests/worlds.mjs`.
 - **Putting it online:** [docs/DEPLOY.md](docs/DEPLOY.md)
 - **The 3D models:** [docs/MODELS.md](docs/MODELS.md)

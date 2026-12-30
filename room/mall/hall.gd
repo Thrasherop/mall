@@ -166,6 +166,7 @@ func _bin(b: Node3D) -> void:
 
 ## Take a pretzel, three bites, and a new one lies in the cart a little later.
 func _pretzels(cart: Node3D) -> void:
+	var like := cart.find_child("pretzel_1", true, false) as Node3D; if like: var one: Node3D = like.duplicate(); host.makers["pretzel"] = func(_v: int) -> Node3D: return one.duplicate(); tree_exiting.connect(one.free)
 	for i in range(1, 7): Build.moves(cart.find_child("pretzel_%d" % i, true, false))
 	var give := func() -> void:
 		for i in range(1, 7):
@@ -178,7 +179,7 @@ func _pretzels(cart: Node3D) -> void:
 				left[0] -= 1; host.sound("bite", z)
 				if left[0] > 0: create_tween().tween_property(z, "scale", z.scale * 0.8, 0.15)
 				else: host.tell("All gone. Delicious."); spent.call(host.let_go())
-			host.take({"id": "pretzel", "kind": "pretzel", "node": z, "title": "Pretzel", "verb": "take a bite", "act": bite, "spent": spent, "size": 0.36, "pose": Transform3D(Basis.from_euler(Vector3(1.0, 0.3, 0)), Vector3(0.15, -0.13, -0.36))}); return
+			host.take({"id": "pretzel", "kind": "pretzel", "node": z, "title": "Pretzel", "verb": "take a bite", "act": bite, "spent": spent, "drop": {"kind": "pretzel", "variant": 1}, "size": 0.36, "pose": Transform3D(Basis.from_euler(Vector3(1.0, 0.3, 0)), Vector3(0.15, -0.13, -0.36))}); return
 		host.tell("Sold out. The next ones are in the oven.")
 	host.add_target({"id": "pretzels", "node": cart, "at": Vector3(0, 1.3, 0.3), "reach": 2.8, "title": "Pretzels", "text": "Still warm. Help yourself.", "verb": "take one", "act": give, "takes": ["pretzel"], "take_verb": "put it back", "take_act": host.put_back})
 

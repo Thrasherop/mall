@@ -1,5 +1,5 @@
 # Plain HTTP inside the container. The reverse proxy in front handles HTTPS.
-# MALL_BIND, MALL_PORT, MALL_ROOT, MALL_ARCADE, MALL_EXHIBITS, MALL_STLS, MALL_STATE and MALL_WORLDS are only set when running without Docker.
+# MALL_BIND, MALL_PORT, MALL_ROOT, MALL_ARCADE, MALL_EXHIBITS, MALL_STLS, MALL_STATE, MALL_WORLDS and MALL_SHARED are only set when running without Docker.
 {
 	admin off
 	auto_https off
@@ -54,6 +54,20 @@
 			flush_interval -1
 			transport http {
 				dial_timeout 3s
+			}
+		}
+	}
+
+	# High scores, and things put down on the floor: a third container keeps them. It is optional.
+	@shared path /shared/state /shared/score /shared/drop /shared/take
+	handle @shared {
+		header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+		reverse_proxy {$MALL_SHARED:shared:8080} {
+			header_up X-Visitor {client_ip}
+			header_up -Cookie
+			header_up -X-Forwarded-For
+			transport http {
+				dial_timeout 2s
 			}
 		}
 	}
@@ -137,6 +151,13 @@
 		file_server {
 			precompressed br gzip
 		}
+	}
+	# Without that container the page hears that the service is off, and offers nothing of it.
+	handle_errors 502 503 504 {
+		@off path /shared/state /shared/score /shared/drop /shared/take
+		header @off Content-Type application/json
+		header @off Cache-Control no-store
+		respond @off `{"off":true}` 200
 	}
 	log
 }
