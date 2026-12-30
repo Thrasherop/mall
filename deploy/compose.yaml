@@ -15,7 +15,28 @@ services:
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
     security_opt: ["no-new-privileges:true"]
-    networks: [default, mall-worlds]
+    mem_limit: 512m
+    pids_limit: 200
+    networks: [default, mall-worlds]  # the second one leads to mall-db and Block Worlds' container, and nowhere else
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+  mall-db:                           # scores, the shared floor, notes about the horses; the mall works without it
+    image: ghcr.io/thrasherop/mall-db:latest
+    container_name: mall-db
+    restart: unless-stopped
+    user: "1000:1000"                # owns the folder mall-db; make it before the first start, see README.md
+    volumes:
+      - ./mall-db:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    pids_limit: 50
+    networks: [mall-worlds]          # only the mall reaches it: no port, and no way to the internet
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "2" }
 networks:
   mall-worlds:
     external: true                   # made by the worlds stack; start that one first, or take the networks out

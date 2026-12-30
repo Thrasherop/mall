@@ -1,6 +1,6 @@
 # The mall's folder
 
-This folder runs **mall.thrasherop.dev**: a 3D mall with the arcade, library, gallery and Block Worlds. It's one container that serves a finished website. It has no accounts and no database, and it stores nothing about visitors.
+This folder runs **mall.thrasherop.dev**: a 3D mall with the arcade, library, gallery and Block Worlds. One container serves a finished website. A second, small one, `mall-db`, keeps what visitors leave behind: high scores, things on the floor, and reviewers' notes about the horses. There are no accounts.
 
 ## Quick reference
 
@@ -18,21 +18,29 @@ Run these in this folder.
 | Open it again | `./exhibit open <name>` |
 | See which are open | `./exhibit list` |
 | Add or remove an exhibit | See [exhibits/README.md](exhibits/README.md) |
+| See what mall-db keeps, and if it's well | `./db status` |
+| Make a private review link for the horses | `./db link <name>` |
+| See the links, or end one | `./db links`, `./db revoke <number>` |
+| Read the notes about the horses | `cat mall-db/export/horse-notes.json`, or `./db notes` |
+| Remove a score, or a whole table | `./db scores`, `./db remove skyhop 3`, `./db clear skyhop` |
+| Everything else mall-db can do | `./db help` |
 | Open or close a door to the sign-in rooms | `./doors list`, `./doors open gallery`, `./doors close gallery` (and `library`) |
 
-**Worth backing up:** `exhibits/`. It isn't on GitHub. Everything else here can be downloaded again.
+**Worth backing up:** `exhibits/` and `mall-db/`. They aren't on GitHub. Everything else here can be downloaded again.
 
-**Safe to know:** stopping, updating or deleting the container loses nothing. Games are saved in each visitor's own browser.
+**Safe to know:** stopping, updating or deleting the containers loses nothing. What mall-db keeps is in the folder `mall-db/`, and games are saved in each visitor's own browser.
 
 ## What's in this folder
 
 | | |
 |---|---|
-| `docker-compose.yml` | How the container runs (`compose.yaml` in the repo) |
+| `docker-compose.yml` | How the containers run (`compose.yaml` in the repo) |
 | `exhibits/` | Other people's art for the gallery. The container can only read it |
 | `exhibit` | The script that opens and closes exhibits |
 | `doors` | The script that opens and closes the doors to the sign-in rooms in Nextcloud |
-| `state/` | Made by those two scripts: which exhibits are closed, which doors are open. The container can only read it |
+| `db` | The script for everything mall-db keeps |
+| `mall-db/` | Made by you, filled by mall-db: `mall.db`, `backups/`, and `export/horse-notes.json` for reading |
+| `state/` | Made by the scripts `exhibit` and `doors`: which exhibits are closed, which doors are open. The container can only read it |
 | `nginx/` | If it's here: the site file and script that put the mall behind nginx |
 
 ---
@@ -56,7 +64,32 @@ Two parts are kept out of the image:
 - **Exhibits** come from `exhibits/` here, because they're other people's work.
 - **Block Worlds** gets its downloads from a separate container, in the [worlds repo](https://github.com/Thrasherop/worlds) (private for now). Without it, that shop says its storeroom can't be reached, and the rest of the mall works.
 
-High scores and things visitors put down on the floor are kept by one more small container, with a folder and a README of its own. It's optional: without it the mall simply has neither, and nothing here needs to change when it comes or goes.
+### mall-db: what visitors leave behind
+
+A small program with one SQLite file, from the [mall-db repo](https://github.com/Thrasherop/mall-db). Only the mall reaches it: it has no port here and no way to the internet. **The mall works without it:** scores and the shared floor then aren't offered, and notes about the horses wait in the reviewer's browser until it is back.
+
+**First start.** The folder has to be there first, or Docker makes one that belongs to root:
+
+```sh
+mkdir -p mall-db && ls -ldn mall-db      # should show 1000 1000; if not, change "user:" in docker-compose.yml to what it shows
+docker compose up -d
+./db status
+```
+
+**Review links.** `./db link Ann` prints a link once. Whoever has it can read and write Ann's notes, so send it privately. It works on all of Ann's devices. Lost it, or it got around? Make a new one and `./db revoke` the old one: the notes stay, also those not sent yet. Notes save as they are typed. Opening someone's link shows you as that person, so try things out with a link for yourself.
+
+**Reading the notes without any program:** `mall-db/export/horse-notes.json` always has all current ones, a moment after they were written. No keys or addresses are in it. `./db history <horse>` shows every older version.
+
+**Copies.** `mall-db/backups/` has one for each of the last 14 days, and one from before each update of the database. A copy beside the original doesn't help when the disk dies, so include `mall-db/` in your own backup. Copy from `backups/`: those files are always whole. To put one back:
+
+```sh
+docker compose stop mall-db
+mkdir -p mall-db/aside && mv mall-db/mall.db* mall-db/aside/
+cp mall-db/backups/mall-2026-12-30.db mall-db/mall.db
+docker compose start mall-db && ./db status
+```
+
+**Limits:** 60 things on the floor, which is swept after five minutes with nobody there; ten scores an hour, 20 things a minute put down and 40 picked up for each address. An `environment:` with `MOST_ITEMS`, `EMPTY_SECONDS`, `SCORES_AN_HOUR`, `DROPS_A_MINUTE` or `TAKES_A_MINUTE` changes them. Games run in the visitor's browser, so someone determined can send a made-up score: `./db remove` takes it away.
 
 ### Updating
 
@@ -70,14 +103,14 @@ Nothing updates by itself. A new version arrives when you pull it.
 
 **Going back to an older version:** every build is also tagged with its commit id. In `docker-compose.yml`, replace `latest` with that id and run `docker compose up -d`.
 
-### What the container is allowed to do
+### What the containers are allowed to do
 
-| | |
-|---|---|
-| Read | `exhibits/` and `state/`, and nothing else on this machine |
-| Write | Nothing in this folder, and not its own website either |
-| Rights | None, except listening on its own port 80 |
-| Network | It can make outgoing connections, which it needs only to look up Minecraft player names for Block Worlds |
+| | `mall` | `mall-db` |
+|---|---|---|
+| Read | `exhibits/`, `stls/` and `state/`, and nothing else on this machine | `mall-db/` |
+| Write | Nothing in this folder, and not its own website either | `mall-db/` |
+| Rights | None, except listening on its own port 80 | None. It runs as user 1000 |
+| Network | It can make outgoing connections, which it needs only to look up Minecraft player names for Block Worlds | Only the mall and the worlds container. No internet |
 
 Its settings (`read_only`, `cap_drop`, `no-new-privileges`) make sure of that. Leave them in when you change the file.
 
@@ -91,8 +124,12 @@ Its settings (`read_only`, `cap_drop`, `no-new-privileges`) make sure of that. L
 | Block Worlds' storeroom can't be reached | Its container isn't running (`~/containers/worlds`, `docker compose ps`), or `docker-compose.yml` here lacks the network `mall-worlds` |
 | Every exhibit is closed | `state/` is missing or empty. Run `./exhibit list` once |
 | An exhibit is missing | Run `./exhibit list`. If it isn't listed there either, its folder is missing its `exhibit.json` |
+| No scores and nothing can be put down | `./db status`, then `docker compose logs --tail 30 mall-db` |
+| mall-db keeps restarting: "unable to open" or "EACCES" | The folder `mall-db/` belongs to someone else: `sudo chown -R 1000:1000 mall-db` |
+| mall-db says "NOT STARTED, and nothing was changed" | The file is damaged, or from a newer version. Put a copy back, see above, or update |
+| A review link doesn't work | `./db links`: was it revoked? Was it copied whole? |
 | A game is still the old version | See Updating above |
 
 ### Removing it
 
-`docker compose down --rmi all` removes the container and its image. The files in this folder stay until you delete them. Take the mall's site out of nginx first, or visitors get a 502 error.
+`docker compose down --rmi all` removes the containers and their images. The files in this folder stay until you delete them. Take the mall's site out of nginx first, or visitors get a 502 error.

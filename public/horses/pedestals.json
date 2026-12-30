@@ -15,6 +15,14 @@
     { "name": "Tiger Eye", "round": 3, "status": "review" },
     { "name": "Alfred", "round": 1, "status": "review" },
     { "name": "Natasha", "round": 1, "status": "review" },
-    { "name": "Strawberry", "round": 1, "status": "review" }
+    { "name": "Strawberry", "round": 1, "status": "review" },
+    { "name": "Hot Fudge", "round": 1, "status": "review" },
+    { "name": "Montana", "round": 1, "status": "review" },
+    { "name": "Camelot", "round": 1, "status": "review" },
+    { "name": "Patton", "round": 2, "status": "review" },
+    { "name": "Wild Wind", "round": 1, "status": "review" },
+    { "name": "Desert Dawn", "round": 1, "status": "review" },
+    { "name": "Belle", "round": 1, "status": "review" },
+    { "name": "Buddy", "round": 1, "status": "review" }
   ]
 }

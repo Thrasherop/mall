@@ -1,4 +1,4 @@
-/* What visitors share: the tables of high scores, and things put down on the floor for others to find. A small service behind /shared/ keeps
+/* What visitors share: the tables of high scores, and things put down on the floor for others to find. A small service behind /db/ keeps
  * them. It may be missing or down: then nothing of this is offered, and the mall is as it always was.
  *   Together.start(room, base)
  * Games know nothing of it: they keep their own best score in this browser, and arcade/scores.json says where. */
@@ -16,13 +16,13 @@ window.Together = (() => {
   /* Asking also says that someone is here: the floor is swept when nobody has asked for five minutes. A hidden page doesn't ask. */
   const ask = async () => {
     clearTimeout(timer); if (document.hidden) return; const mine = ++turn; let v = null, busy = false;
-    try { const r = await fetch(`${base}shared/state${now ? `?rev=${now.rev}` : ''}`, { cache: 'no-store', signal: AbortSignal.timeout(10000) }); busy = r.status === 429; if (r.ok) v = await r.json(); } catch {}
+    try { const r = await fetch(`${base}db/state${now ? `?rev=${now.rev}` : ''}`, { cache: 'no-store', signal: AbortSignal.timeout(10000) }); busy = r.status === 429; if (r.ok) v = await r.json(); } catch {}
     if (mine !== turn) return;      // something was put down or picked up meanwhile: this answer is already old
     if (v && !v.off && v.rev !== undefined) { misses = 0; seen = 1; if (v.scores) { now = v; show(); } } else if (!busy && now && ++misses >= 3) { now = null; show(); }
     timer = setTimeout(ask, now ? (room.kit.running ? 20000 : 5000) : seen ? 30000 : 300000);
   };
   const send = async (what, v) => {
-    turn++; clearTimeout(timer); let r = null; try { const a = await fetch(`${base}shared/${what}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v), signal: AbortSignal.timeout(10000) }); r = await a.json(); r.ok = a.ok && !r.off; } catch { r = { ok: false }; }
+    turn++; clearTimeout(timer); let r = null; try { const a = await fetch(`${base}db/${what}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v), signal: AbortSignal.timeout(10000) }); r = await a.json(); r.ok = a.ok && !r.off; } catch { r = { ok: false }; }
     if (!r.ok) r.message ??= "That didn't work. Try again in a moment."; turn++; clearTimeout(timer); timer = setTimeout(ask, 400); return r;
   };
 
