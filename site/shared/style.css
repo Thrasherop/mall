@@ -15,3 +15,5 @@ a.shop:hover,a.shop:focus-visible{outline:4px solid var(--pink);outline-offset:2
 .body h2{margin:0;font-size:21px}.body p{margin:4px 0 14px;color:var(--dim)}
 .foot{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:auto;font-size:14px;color:var(--dim)}
 .lock{display:inline-flex;gap:6px;align-items:center;color:#8a4b00;font-weight:600}.lock svg{width:14px;height:14px}
+.tg-table{border-collapse:collapse;margin:6px 0 14px;font-variant-numeric:tabular-nums}.tg-table td{padding:3px 18px 3px 0}.tg-table td:last-child{text-align:right;padding-right:0}.tg-mine{font-weight:700;color:var(--rk-b)}
+.tg-name{font:inherit;font-size:30px;letter-spacing:.2em;text-transform:uppercase;text-align:center;padding:6px 10px;border-radius:8px}

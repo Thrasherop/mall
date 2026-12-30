@@ -26,6 +26,7 @@ $GODOT_HEAD_INCLUDE
 <script src="../kit/room.js"></script>
 <script src="../worlds/shop.js"></script>
 <script src="../horses/view.js"></script>
+<script src="../shared/together.js"></script>
 <script>
 const GODOT_CONFIG = $GODOT_CONFIG;
 (async () => {
@@ -47,7 +48,7 @@ const GODOT_CONFIG = $GODOT_CONFIG;
   const plain = () => { try { localStorage.setItem('mall:view', 'list'); } catch {} location.href = base + 'list/'; };
   const room = await RoomPage({ config: GODOT_CONFIG, godot: '4.7.2', title: 'The Mall', data, stations, spot: hash.get('at') ?? came, music: { src: base + 'shared/mall.mp3', ...data.music },
     home: { label: 'Back to the mall', zone: 'Hall', act: () => window.room.onHome() },
-    roomKeys: ['KeyR', 'KeyT', 'KeyF', 'KeyX', 'KeyZ'], keys: [[['forward', 'left', 'back', 'right'], 'walk'], ['run', 'run'], ['jump', 'jump'], ['crouch', 'crouch'], ['use', 'play, sit, take, use'], ['away', 'put back what you carry'], ['info', 'about a game or book'], ['F8', 'leave a game or book'], ['Esc', 'this menu, and your cursor']],
+    roomKeys: ['KeyR', 'KeyT', 'KeyF', 'KeyX', 'KeyZ'], keys: [[['forward', 'left', 'back', 'right'], 'walk'], ['run', 'run'], ['jump', 'jump'], ['crouch', 'crouch'], ['use', 'play, sit, take, use'], ['away', 'put back what you carry'], ['drop', 'put it down on the floor'], ['info', 'about a game or book'], ['F8', 'leave a game or book'], ['Esc', 'this menu, and your cursor']],
     menu: [{ label: 'Plain list of shops', act: plain }],
     go: (id) => { const s = data.shops.find((s) => s.id === id), m = s?.members, url = s && (!s.soon && s.url || m && !m.soon && m.url); if (!url) return; try { sessionStorage.setItem('mall:spot', id); } catch {} window.room.gone = id; location.href = url; },     // only addresses that came with the site
     inside: hash.get('in'), more: { utah }, onReady: async (room) => {
@@ -56,6 +57,7 @@ const GODOT_CONFIG = $GODOT_CONFIG;
       let herd = null; const stable = async () => herd ??= (await (await fetch(base + 'horses/catalog.json')).json()).horses, named = (n) => herd?.find((x) => x.name === n);
       room.horse = async (n) => { await stable(); Horses.open(named(n), kit3d()); }; room.horseNotes = () => Horses.desk(kit3d()); room.horseSays = (n) => { if (!herd) { stable(); return ''; } return Horses.says(n, named(n)?.round ?? 0); };
       room.again = (id) => { const s = data.shops.find((s) => s.id === id); if (s) fetchShop(s); };      // someone pressed E at a door that didn't open
+      Together.start(room, base);
       const first = hash.get('in');      // the shop someone was sent to comes before the others
       for (const s of data.shops.filter((s) => s.room && !s.soon).sort((a, b) => (b.id === first) - (a.id === first))) await fetchShop(s); } });
   // Back from another website with this page still in memory: step out of that shop's door.
