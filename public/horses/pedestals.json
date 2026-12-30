@@ -12,6 +12,9 @@
     { "name": "Morning Dove", "round": 4, "status": "review" },
     { "name": "Sophia", "round": 4, "status": "review" },
     { "name": "Thunderbolt", "round": 3, "status": "review" },
-    { "name": "Tiger Eye", "round": 3, "status": "review" }
+    { "name": "Tiger Eye", "round": 3, "status": "review" },
+    { "name": "Alfred", "round": 1, "status": "review" },
+    { "name": "Natasha", "round": 1, "status": "review" },
+    { "name": "Strawberry", "round": 1, "status": "review" }
   ]
 }
