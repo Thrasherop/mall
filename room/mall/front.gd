@@ -6,10 +6,10 @@ extends Node3D
 
 const Build := preload("res://kit/build.gd")
 const M := "res://mall/models/"
-const LOW := {"neon": "front_arcade", "books": "front_books", "plain": "front_plain"}
+const LOW := {"neon": "front_arcade", "books": "front_books", "stable": "front_stable", "plain": "front_plain"}
 const HIGH := {"neon": "upper_arcade", "blocks": "upper_blocks", "gallery": "upper_gallery", "plain": "upper_plain"}
-const GLOW := {"neon": {"glow_a": "ff4fd8", "glow_b": "36e2ec"}, "blocks": {"glow_a": "ffc861"}, "gallery": {"glow_a": "fff1d6"}}
-const SIDES := {"neon": 2.205, "books": 3.0}      # how far back a shopfront model has sides of its own along the way in
+const GLOW := {"neon": {"glow_a": "ff4fd8", "glow_b": "36e2ec"}, "blocks": {"glow_a": "ffc861"}, "gallery": {"glow_a": "fff1d6"}, "stable": {"glow_a": "ffd9a0", "walnut": "4a2f1e"}}
+const SIDES := {"neon": 2.205, "books": 3.0, "stable": 2.9}      # how far back a shopfront model has sides of its own along the way in
 const FONTS := {"neon": preload("res://mall/fonts/Monoton-Regular.ttf"), "books": preload("res://mall/fonts/CinzelDecorative-Bold.ttf"), "gallery": preload("res://mall/fonts/CinzelDecorative-Bold.ttf")}
 
 var host: Node3D

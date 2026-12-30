@@ -1,0 +1,74 @@
+{
+  "model": "GPT-6.3 Astra",
+  "level": "Ultra",
+  "level_source": "100%, set on purpose",
+  "where": "ChatGPT",
+  "started": "2026-12-11",
+  "ended": "2026-12-12",
+  "task": "An individual, resin-printable model of a card horse: true to the card, with its terrain and special detail, on a labelled free-standing base.",
+  "horses": [
+    {
+      "name": "Dust Bunny",
+      "verdict": "approved",
+      "versions": [
+        {
+          "file": "dust-bunny-r1.glb",
+          "label": "First version",
+          "done": "2026-12-11",
+          "round": 1
+        },
+        {
+          "file": "dust-bunny-r2.glb",
+          "label": "R2: head carried further forward",
+          "done": "2026-12-11",
+          "final": true,
+          "round": 2
+        }
+      ]
+    },
+    {
+      "name": "Carrot Cake",
+      "verdict": "approved",
+      "versions": [
+        {
+          "file": "carrot-cake-r1.glb",
+          "label": "First version",
+          "done": "2026-12-11",
+          "round": 1
+        },
+        {
+          "file": "carrot-cake-r2.glb",
+          "label": "R2: softer cheek",
+          "done": "2026-12-11",
+          "final": true,
+          "round": 2
+        }
+      ]
+    },
+    {
+      "name": "Marion",
+      "verdict": "waiting for review",
+      "versions": [
+        {
+          "file": "marion-r1.glb",
+          "label": "First version",
+          "done": "2026-12-11",
+          "round": 1
+        },
+        {
+          "file": "marion-r2.glb",
+          "label": "R2: head and muzzle",
+          "done": "2026-12-11",
+          "round": 2
+        },
+        {
+          "file": "marion-r3.glb",
+          "label": "R3: wider muzzle",
+          "done": "2026-12-12",
+          "final": true,
+          "round": 3
+        }
+      ]
+    }
+  ]
+}
