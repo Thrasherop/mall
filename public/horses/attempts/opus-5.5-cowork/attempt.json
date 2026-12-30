@@ -1,0 +1,39 @@
+{
+  "model": "Claude Opus 5.5",
+  "level_source": "The app records the model, not a level",
+  "where": "Claude Cowork",
+  "started": "2026-10-16",
+  "ended": "2026-10-18",
+  "task": "An individual, resin-printable model of a card horse: true to the card, with its terrain and special detail, on a labelled free-standing base.",
+  "horses": [
+    {
+      "name": "Dust Bunny",
+      "verdict": "unfinished",
+      "versions": [
+        {
+          "file": "dust-bunny-oct18.glb",
+          "label": "First sculpt",
+          "done": "2026-10-18",
+          "round": 1,
+          "final": true
+        }
+      ]
+    },
+    {
+      "name": "Molly Sue",
+      "verdict": "unfinished",
+      "versions": [
+        {
+          "file": "molly-sue-oct18.glb",
+          "label": "After the anatomy and tail fixes",
+          "done": "2026-10-18",
+          "round": 1,
+          "final": true
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "GPT-6.0 Astra carried on with both horses a week later. Its versions are listed separately."
+  ]
+}

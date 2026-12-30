@@ -1,0 +1,40 @@
+{
+  "model": "GPT-6.0 Astra",
+  "level": "High, from Opus 5.5's",
+  "level_source": "recorded by Codex",
+  "where": "Codex",
+  "started": "2026-10-24",
+  "ended": "2026-10-25",
+  "task": "An individual, resin-printable model of a card horse: true to the card, with its terrain and special detail, on a labelled free-standing base.",
+  "horses": [
+    {
+      "name": "Dust Bunny",
+      "verdict": "unfinished",
+      "versions": [
+        {
+          "file": "dust-bunny-oct25.glb",
+          "label": "Rebuilt, stopped partway",
+          "done": "2026-10-25",
+          "round": 1,
+          "final": true
+        }
+      ]
+    },
+    {
+      "name": "Molly Sue",
+      "verdict": "unfinished",
+      "versions": [
+        {
+          "file": "molly-sue-oct25.glb",
+          "label": "New eyes, shrubs, hair and hoof",
+          "done": "2026-10-24",
+          "round": 1,
+          "final": true
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Claude Opus 5.5 began both horses on October 16 to 18."
+  ]
+}
