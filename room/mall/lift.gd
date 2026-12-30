@@ -15,7 +15,7 @@ var open := [0.0, 0.0]               # how far each floor's door is open, 0..1
 
 func setup(h: Node3D) -> void:
 	host = h; add_child(Build.piece(M + "lift_shaft.glb", {}, Vector3(0.1, 7.9, 0.1)))
-	for s: float in [-1.0, 1.0]: Build.solid(self, Vector3(s * 0.92, 4.0, 0), Vector3(0.12, 8.0, 1.96))
+	for s: float in [-1.0, 1.0]: Build.solid(self, Vector3(s * 0.86, 4.0, 0), Vector3(0.24, 8.0, 1.96))
 	for f in 2:
 		var z := 0.92 if f == 0 else -0.92; var y := TOP * f
 		for s: float in [-1.0, 1.0]: Build.solid(self, Vector3(s * 0.77, 4.0, z), Vector3(0.42, 8.0, 0.12))
@@ -24,7 +24,7 @@ func setup(h: Node3D) -> void:
 		var pair: Array = []
 		for s: float in [-1.0, 1.0]: var l := Build.piece(M + "lift_door.glb", {}, Vector3(0.56, 2.15, 0.05)); l.position = Vector3(s * 0.28, y + 0.008, z * 0.95); add_child(l); pair.append(l)
 		pair.append(Build.solid(self, Vector3(0, y + 1.1, z), Vector3(1.12, 2.2, 0.1))); doors.append(pair)
-	cab = AnimatableBody3D.new(); var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(1.7, 0.2, 1.9); c.shape = b; c.position.y = -0.1; cab.add_child(c); var model := Build.piece(M + "lift_cab.glb", {}, Vector3(1.6, 0.05, 1.6)); model.position.y = 0.008; cab.add_child(model)      # its floor lies on the hall's, level with the tiles upstairs
+	cab = AnimatableBody3D.new(); var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(1.7, 0.2, 1.9); c.shape = b; c.position.y = -0.1; cab.add_child(c); var roof := CollisionShape3D.new(); var rb := BoxShape3D.new(); rb.size = Vector3(1.6, 0.12, 1.6); roof.shape = rb; roof.position.y = 2.35; cab.add_child(roof); var model := Build.piece(M + "lift_cab.glb", {}, Vector3(1.6, 0.05, 1.6)); model.position.y = 0.008; cab.add_child(model)      # its floor lies on the hall's, level with the tiles upstairs
 	add_child(cab)
 	for f in 2: host.add_target({"id": "lift%d" % f, "node": self, "at": Vector3(0.0, TOP * f + 1.4, 1.0 if f == 0 else -1.0), "reach": 2.8, "around": 1.7, "title": "Lift", "text": "", "verb": "call it", "act": at_door.bind(f)})
 	host.add_target({"id": "lift", "node": cab, "at": Vector3(0, 1.5, 0), "reach": 0.0, "around": 1.35, "title": "Lift", "text": "", "verb": "go up", "act": ride})

@@ -1,0 +1,33 @@
+{
+  "model": "GPT-6.0 Astra",
+  "level": "High",
+  "level_source": "found upon review",
+  "where": "Codex",
+  "started": "2026-10-23",
+  "ended": "2026-10-25",
+  "task": "An individual, resin-printable model of a card horse: true to the card, with its terrain and special detail, on a labelled free-standing base.",
+  "horses": [
+    {
+      "name": "Dust Bunny",
+      "verdict": "unfinished",
+      "versions": [
+        {
+          "file": "dust-bunny-v1.glb",
+          "label": "First sculpt",
+          "done": "2026-10-23",
+          "round": 1
+        },
+        {
+          "file": "dust-bunny-v2.glb",
+          "label": "Second sculpt",
+          "done": "2026-10-23",
+          "final": true,
+          "round": 2
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Only the models it made from scratch are shown."
+  ]
+}

@@ -8,6 +8,8 @@ const M := "res://gallery/models/"
 const HALL := 3.6                    # half the hall's width
 const DEEP := 7.4                    # of the side rooms, away from the hall
 const HIGH := 3.9
+const PORCH := Vector2(0.6, 3.6)     # just inside, the ceiling is lower for this far and this high: higher, and one sees its roof over the shopfront
+const SKYLIGHT := 1.6                # and where the skylight begins, for the same reason
 const T := 0.3                       # walls
 const DOOR := Vector2(2.4, 2.8)
 const HANG := 1.62                   # height of a picture's middle
@@ -125,10 +127,10 @@ func _plain(t: String) -> String:
 
 # ---------------------------------------------------------------- walls
 
-func _wall(on: Node3D, a: Vector3, b: Vector3, tint: String, holes: Array = [], both := "") -> void:
+func _wall(on: Node3D, a: Vector3, b: Vector3, tint: String, holes: Array = [], both := "", high := HIGH) -> void:
 	var along := (b - a).normalized(); var long := a.distance_to(b); var x := 0.0; var parts: Array = []
-	for o: float in holes: var g := DOOR.x * 0.5 + 0.1; parts.append([x, o - g, 0.0, HIGH]); parts.append([o - g, o + g, DOOR.y + 0.1, HIGH]); x = o + g
-	parts.append([x, long, 0.0, HIGH]); var turn := atan2(-along.z, along.x); var side := along.cross(Vector3.UP)
+	for o: float in holes: var g := DOOR.x * 0.5 + 0.1; parts.append([x, o - g, 0.0, high]); parts.append([o - g, o + g, DOOR.y + 0.1, high]); x = o + g
+	parts.append([x, long, 0.0, high]); var turn := atan2(-along.z, along.x); var side := along.cross(Vector3.UP)
 	for p: Array in parts:
 		var w: float = p[1] - p[0]; if w < 0.02: continue
 		var at: Vector3 = a + along * ((p[0] + p[1]) * 0.5) + Vector3(0, (p[2] + p[3]) * 0.5, 0); var size := Vector3(w, p[3] - p[2], T)
@@ -158,27 +160,29 @@ func _bench(a: Hall, mid: Vector3) -> void: host.add_seat(_put("gallery_bench", 
 func _atrium() -> void:
 	for s: float in [-1.0, 1.0]:
 		var holes: Array = []; var x := s * (HALL + T * 0.5)
-		for a in halls: if a.side == s: holes.append(-a.arch.z)
-		_wall(self, Vector3(x, 0, 0), Vector3(x, 0, end), "f3eee4", holes)
+		for a in halls: if a.side == s: holes.append(-a.arch.z - PORCH.x)
+		_wall(self, Vector3(x, 0, 0), Vector3(x, 0, -PORCH.x), "f3eee4", [], "", PORCH.y); _wall(self, Vector3(x, 0, -PORCH.x), Vector3(x, 0, end), "f3eee4", holes)
 		for a in halls:
 			if a.side != s: continue
 			var arch := _put("gallery_arch", a.arch, -s * PI / 2)
 			if a.name != "": _sign(arch, "sign", a.name, 1.75, 0.17, "ffe2a8"); _sign(arch, "sign_back", "Back to the hall", 1.75, 0.14, "ffe2a8")
 			else: shows[shows.keys()[_nth(a)]].arch = arch
-	for s: float in [-1.0, 1.0]: _wall(self, Vector3(s * 1.1, 0, -T * 0.5), Vector3(s * (HALL + T), 0, -T * 0.5), "f3eee4")
-	add_child(Build.box(Vector3(0, 3.0, -T * 0.5), Vector3(2.4, 1.9, T), "wall", {"wall": "f3eee4"})); Build.solid(self, Vector3(0, 3.0, -T * 0.5), Vector3(2.4, 1.9, T))
+	for s: float in [-1.0, 1.0]: _wall(self, Vector3(s * 1.1, 0, -T * 0.5), Vector3(s * (HALL + T), 0, -T * 0.5), "f3eee4", [], "", PORCH.y)
+	var over := Vector3(2.4, PORCH.y - 2.05, T); add_child(Build.box(Vector3(0, 2.05 + over.y * 0.5, -T * 0.5), over, "wall", {"wall": "f3eee4"})); Build.solid(self, Vector3(0, 2.05 + over.y * 0.5, -T * 0.5), over)
 	_wall(self, Vector3(-HALL - T, 0, end - T * 0.5), Vector3(HALL + T, 0, end - T * 0.5), "f3eee4")
 	_plane(self, -HALL - T, HALL + T, 0.0, end, 0.0, _boards()); Build.solid(self, Vector3(0, -0.25, end * 0.5), Vector3(HALL * 2 + 1, 0.5, -end + 0.6)); Build.solid(self, Vector3(0, HIGH + 0.25, end * 0.5), Vector3(HALL * 2 + 1, 0.5, -end))
 	# a long skylight down the middle
-	_plane(self, -HALL - T, -1.3, 0.0, end, HIGH, Build.mat("ceil", {"ceil": "efe9de"}), false); _plane(self, 1.3, HALL + T, 0.0, end, HIGH, Build.mat("ceil", {"ceil": "efe9de"}), false); _plane(self, -1.3, 1.3, 0.0, end, HIGH + 0.35, Build.mat("glow_b", {"glow_b": "d5e8fb"}), false)
-	for s: float in [-1.0, 1.0]: add_child(Build.box(Vector3(s * 1.3, HIGH + 0.15, end * 0.5), Vector3(0.08, 0.42, -end - 0.02), "white", TINT))
-	for e: Array in [[0.0, -0.06], [end, 0.02]]: add_child(Build.box(Vector3(0, HIGH + 0.18, e[0] + e[1]), Vector3(2.7, 0.4, 0.1), "white", TINT))
+	var ceil := Build.mat("ceil", {"ceil": "efe9de"}); _plane(self, -HALL - T, HALL + T, 0.0, -PORCH.x, PORCH.y, ceil, false); add_child(Build.box(Vector3(0, (PORCH.y + HIGH) * 0.5, -PORCH.x + 0.01), Vector3((HALL + T) * 2, HIGH - PORCH.y, 0.02), "ceil", {"ceil": "efe9de"}))
+	for s: float in [-1.0, 1.0]: _plane(self, s * 1.3, s * (HALL + T), -PORCH.x, end, HIGH, ceil, false)
+	_plane(self, -1.3, 1.3, -PORCH.x, -SKYLIGHT, HIGH, ceil, false); _plane(self, -1.3, 1.3, -SKYLIGHT, end, HIGH + 0.35, Build.mat("glow_b", {"glow_b": "d5e8fb"}), false)
+	for s: float in [-1.0, 1.0]: add_child(Build.box(Vector3(s * 1.3, HIGH + 0.15, (end - SKYLIGHT) * 0.5), Vector3(0.08, 0.42, -end - SKYLIGHT - 0.02), "white", TINT))
+	for e: Array in [[-SKYLIGHT, -0.02], [end, 0.02]]: add_child(Build.box(Vector3(0, HIGH + 0.18, e[0] + e[1]), Vector3(2.7, 0.4, 0.1), "white", TINT))
 	# a plum dado with a brass line, so the long hall isn't one white wall
 	for s: float in [-1.0, 1.0]:
 		var from := 0.0; var stops: Array = halls.filter(func(a: Hall) -> bool: return a.side == s).map(func(a: Hall) -> float: return a.arch.z); stops.append(end - 1.45)
 		for q: float in stops: var a0 := from; var a1 := q + 1.44; from = q - 1.44; if a0 - a1 > 0.1: add_child(Build.box(Vector3(s * (HALL - 0.01), 0.5475, (a0 + a1) * 0.5), Vector3(0.05, 0.855, a0 - a1), "plum", TINT)); add_child(Build.box(Vector3(s * (HALL - 0.02), 1.0, (a0 + a1) * 0.5), Vector3(0.07, 0.05, a0 - a1), "brass", TINT))
 	for s: float in [-1.0, 1.0]: add_child(Build.box(Vector3(s * (1.45 + (HALL - 1.45) * 0.5), 0.5475, end + 0.01), Vector3(HALL - 1.45, 0.855, 0.05), "plum", TINT)); add_child(Build.box(Vector3(s * (1.45 + (HALL - 1.45) * 0.5), 1.0, end + 0.02), Vector3(HALL - 1.45, 0.05, 0.07), "brass", TINT))
-	var z := -1.0
+	var z := -1.0 - SKYLIGHT
 	while z > end: add_child(Build.box(Vector3(0, HIGH + 0.2, z), Vector3(2.6, 0.16, 0.07), "accent", TINT)); z -= 1.8
 	var desk := _put("gallery_desk", Vector3(-2.3, 0, -1.35), PI / 2 - 0.3); _sign(desk, "sign", "Welcome", 1.5, 0.2, "ffe2a8", serif); Build.solid(self, Vector3(-2.3, 0.55, -1.35), Vector3(0.95, 1.1, 2.4), Vector3(0, -0.3, 0)); Build.shade(self, Vector3(-2.3, 0, -1.35), Vector2(1.3, 2.6), 0.4)
 	var names: PackedStringArray = []; for a in halls: if a.name != "": names.append("%s, on the %s" % [a.name, "left" if a.side < 0 else "right"])

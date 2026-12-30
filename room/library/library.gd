@@ -39,16 +39,17 @@ func build(h: Node3D, d: Dictionary) -> void:
 	for i in bays:
 		var z := -BAY * (i + 0.5); _put("wall_bay", Vector3(0, 0, z)); _put("wall_bay", Vector3(0, 0, z), PI); _put("ceiling_bay", Vector3(0, 0, z))
 		if i == 1: _put("chandelier", Vector3(0, 4.9, z))
-	for s: float in [-1.0, 1.0]: Build.solid(self, Vector3(s * (HALF + 0.05), 2.6, end * 0.5), Vector3(0.5, 5.4, -end)); Build.solid(self, Vector3(s * 2.85, 2.6, -0.06), Vector3(3.3, 5.4, 0.3)); add_child(Build.box(Vector3(s * 2.8, 2.6, -0.06), Vector3(3.4, 5.2, 0.12), "walnut", TINT)); add_child(Build.box(Vector3(s * 1.155, 1.42, -0.13), Vector3(0.13, 2.84, 0.06), "brass", TINT))
+	for s: float in [-1.0, 1.0]: Build.solid(self, Vector3(s * (HALF - 0.075), 2.6, end * 0.5), Vector3(0.25, 5.4, -end)); Build.solid(self, Vector3(s * 2.85, 2.6, -0.06), Vector3(3.3, 5.4, 0.3)); add_child(Build.box(Vector3(s * 2.8, 2.6, -0.06), Vector3(3.4, 5.2, 0.12), "walnut", TINT)); add_child(Build.box(Vector3(s * 1.155, 1.42, -0.13), Vector3(0.13, 2.84, 0.06), "brass", TINT))
 	add_child(Build.box(Vector3(0, 4.02, -0.06), Vector3(2.4, 2.36, 0.12), "walnut", TINT)); add_child(Build.box(Vector3(0, 2.88, -0.13), Vector3(2.44, 0.1, 0.06), "brass", TINT)); Build.solid(self, Vector3(0, 4.05, -0.06), Vector3(2.4, 2.4, 0.3))
-	Build.solid(self, Vector3(0, -0.25, end * 0.5), Vector3(HALF * 2 + 1, 0.5, -end + 0.5)); Build.solid(self, Vector3(0, 5.3, end * 0.5), Vector3(HALF * 2 + 1, 0.3, -end)); Build.solid(self, Vector3(0, 2.6, end - 0.1), Vector3(HALF * 2, 5.4, 0.5))
+	Build.solid(self, Vector3(0, -0.25, end * 0.5), Vector3(HALF * 2 + 1, 0.5, -end + 0.5)); Build.solid(self, Vector3(0, 5.3, end * 0.5), Vector3(HALF * 2 + 0.1, 0.3, -end));      # no wider than what one sees: the arcade's upper floor is right behind these walls
+	Build.solid(self, Vector3(0, 2.6, end - 0.1), Vector3(HALF * 2, 5.4, 0.5))
 	_floor(end); _members(end); _desk()
 	var k := 0
 	for i in range(1, bays):
 		for s: float in [-1.0, 1.0]: _case(Vector3(s * (HALF - 0.02), 0, -BAY * (i + 0.5)), -s * PI / 2, shelves[k] if k < shelves.size() else "", on.get(shelves[k], []) if k < shelves.size() else [], k); k += 1
 	_lamp(_put("reading_table", Vector3(0, 0, -BAY * 1.9), PI / 2), Vector3(0, 1.0, 0), 0.9, 2.6); Build.solid(self, Vector3(0, 0.45, -BAY * 1.9), Vector3(1.1, 0.9, 2.4)); Build.shade(self, Vector3(0, 0, -BAY * 1.9), Vector2(1.3, 2.6))
 	for s: float in [-1.0, 1.0]: host.add_seat(_put("armchair", Vector3(s * 1.25, 0, -BAY * 3.1), PI - s * 0.5), [Vector3(0, 0.47, 0)], {"title": "Armchair"}); Build.solid(self, Vector3(s * 1.25, 0.5, -BAY * 3.1), Vector3(0.8, 1.0, 0.8), Vector3(0, -s * 0.5, 0)); Build.shade(self, Vector3(s * 1.25, 0, -BAY * 3.1), Vector2(1, 1))
-	_globe(_put("globe", Vector3(-3.3, 0, -1.7), 0.6)); Build.post(self, Vector3(-3.3, 0, -1.7), 0.4, 1.0); Build.shade(self, Vector3(-3.3, 0, -1.7), Vector2(0.8, 0.8)); _put("ladder", Vector3(-HALF + 1.05, 0, -BAY * 2.0), PI / 2); Build.solid(self, Vector3(-HALF + 0.8, 1.0, -BAY * 2.0), Vector3(0.8, 2.0, 0.5))
+	_globe(_put("globe", Vector3(-3.3, 0, -1.7), 0.6)); Build.post(self, Vector3(-3.3, 0, -1.7), 0.4, 1.0); Build.shade(self, Vector3(-3.3, 0, -1.7), Vector2(0.8, 0.8)); _put("ladder", Vector3(-HALF + 1.05, 0, -BAY * 2.0), PI / 2); Build.solid(self, Vector3(-HALF + 0.9, 1.0, -BAY * 2.0), Vector3(1.0, 2.0, 0.54))
 	for z: float in [-2.0, -7.0, -12.5]: var o := OmniLight3D.new(); o.position = Vector3(0, 3.4, z); o.omni_range = 7.5; o.light_energy = 1.0; o.light_color = Color.html("ffcf96"); add_child(o)
 
 func _floor(end: float) -> void:

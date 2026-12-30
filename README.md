@@ -7,6 +7,7 @@ A small 3D mall for `mall.thrasherop.dev`. Two floors, with escalators and a lif
 - **Block Worlds:** the list and the downloads come from a separate container, in the `worlds` repo. This repo holds the room (`room/worlds`) and its page (`site/worlds`). Test: `tests/worlds.mjs`.
 - **Putting it online:** [docs/DEPLOY.md](docs/DEPLOY.md)
 - **The 3D models:** [docs/MODELS.md](docs/MODELS.md)
+- **The Stables,** horses by AI models and the collection: [docs/HORSES.md](docs/HORSES.md)
 - **The doors to the sign-in rooms:** [docs/SIGN-IN-ROOMS.md](docs/SIGN-IN-ROOMS.md)
 - **Cursor, menu, loading and way out:** the [room kit](https://github.com/Thrasherop/roomkit), a package
 

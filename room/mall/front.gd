@@ -6,10 +6,10 @@ extends Node3D
 
 const Build := preload("res://kit/build.gd")
 const M := "res://mall/models/"
-const LOW := {"neon": "front_arcade", "books": "front_books", "plain": "front_plain"}
+const LOW := {"neon": "front_arcade", "books": "front_books", "stable": "front_stable", "plain": "front_plain"}
 const HIGH := {"neon": "upper_arcade", "blocks": "upper_blocks", "gallery": "upper_gallery", "plain": "upper_plain"}
-const GLOW := {"neon": {"glow_a": "ff4fd8", "glow_b": "36e2ec"}, "blocks": {"glow_a": "ffc861"}, "gallery": {"glow_a": "fff1d6"}}
-const SIDES := {"neon": 2.205, "books": 3.0}      # how far back a shopfront model has sides of its own along the way in
+const GLOW := {"neon": {"glow_a": "ff4fd8", "glow_b": "36e2ec"}, "blocks": {"glow_a": "ffc861"}, "gallery": {"glow_a": "fff1d6"}, "stable": {"glow_a": "ffd9a0", "walnut": "4a2f1e"}}
+const SIDES := {"neon": 2.205, "books": 3.0, "stable": 2.9}      # how far back a shopfront model has sides of its own along the way in
 const FONTS := {"neon": preload("res://mall/fonts/Monoton-Regular.ttf"), "books": preload("res://mall/fonts/CinzelDecorative-Bold.ttf"), "gallery": preload("res://mall/fonts/CinzelDecorative-Bold.ttf")}
 
 var host: Node3D
@@ -42,7 +42,7 @@ func setup(h: Node3D, d: Dictionary, up: bool, again := false) -> void:
 	name_.position = (s.position if s else Vector3(0, top - 0.5, 0.2)) + Vector3(0, 0, 0.03); add_child(name_)
 	# the wall around the doorway, and the sides of the way in
 	var side := (8.0 - wide) * 0.5
-	for x: float in [-1.0, 1.0]: Build.solid(self, Vector3(x * (wide + side) * 0.5, top * 0.5, -0.1), Vector3(side, top, 0.5)); Build.solid(self, Vector3(x * (wide * 0.5 + 0.1), 1.6, -1.6), Vector3(0.2, 3.2, 3.2))
+	for x: float in [-1.0, 1.0]: Build.solid(self, Vector3(x * (wide + side) * 0.5, top * 0.5, -0.1), Vector3(side, top, 0.5)); Build.solid(self, Vector3(x * (wide * 0.5 + 0.1), 1.6, 0.05 - deep * 0.5), Vector3(0.2, 3.2, deep + 0.1))      # no deeper than the way in, or it stands unseen in the room behind
 	Build.solid(self, Vector3(0, tall + (top - tall) * 0.5, 0.075 - deep * 0.5), Vector3(wide, top - tall, deep + 0.15)); Build.solid(self, Vector3(0, -0.25, -1.6), Vector3(wide + 0.4, 0.5, 3.4))
 	if d.get("signin", false): _notice()
 	if kind == "soon":
@@ -90,12 +90,13 @@ func open_up(zone: Node3D) -> void:
 	if portal: words.free(); var p := portal; portal = null; var t := create_tween(); t.tween_method(func(k: float) -> void: glass.set_shader_parameter("gone", k), 0.0, 1.0, 0.7); t.tween_callback(p.queue_free)
 	# Close the back again around the opening, 1 cm in front of where the room begins, so it never lies in one plane with the room's own wall.
 	# The way in gets sides and a ceiling of its own, as wide and high as what you bump into. They run from behind the door frame right up to
-	# the room, so the displays and the back of the shopfront can't be seen from the doorway.
-	var wall := {"main": shop.colors[0]}; var from: float = 0.18 if upper else SIDES.get(shop.look, 0.18); var back := 0.07 - deep
+	# the room, so the displays and the back of the shopfront can't be seen from the doorway. Upstairs the frames are only 11 to 14 cm deep:
+	# there they begin inside the frame, 6 mm behind its faces, so no slit is left between the two.
+	var wall := {"main": shop.colors[0]}; var from: float = 0.09 if upper else SIDES.get(shop.look, 0.18); var head := 0.09 if upper else 0.18; var back := 0.07 - deep; var hide := 0.006 if upper else 0.0
 	for x: float in [-1.0, 1.0]:
 		add_child(Build.box(Vector3(x * (wide * 0.5 + 0.08 + 3.7) * 0.5, top * 0.5, back - 0.03), Vector3(3.62 - wide * 0.5, top, 0.06), "main", wall))
-		if from < deep: add_child(Build.box(Vector3(x * (wide * 0.5 + 0.08), tall * 0.5, -(from + deep) * 0.5), Vector3(0.16, tall, deep - from), "main", wall))
-	add_child(Build.box(Vector3(0, tall + 0.05, -(0.18 + deep) * 0.5), Vector3(wide + 0.32, 0.1, deep - 0.18), "main", wall))
+		if from < deep: add_child(Build.box(Vector3(x * (wide * 0.5 + 0.08 + hide * 0.5), tall * 0.5, -(from + deep) * 0.5), Vector3(0.16 - hide, tall, deep - from), "main", wall))
+	add_child(Build.box(Vector3(0, tall + 0.05 + hide, -(head + deep) * 0.5), Vector3(wide + 0.32, 0.1, deep - head), "main", wall))
 	add_child(Build.box(Vector3(0, (top + tall) * 0.5 + 0.02, back - 0.03), Vector3(wide + 0.32, top - tall - 0.04, 0.06), "main", wall)); add_child(Build.box(Vector3(0, top - 0.02, -deep * 0.5), Vector3(7.4, 0.06, deep), "main", wall))
 
 func enter() -> void:

@@ -1,0 +1,36 @@
+{
+  "model": "Claude Sonnet 5.6",
+  "level": "High",
+  "level_source": "highly confident",
+  "where": "Claude",
+  "started": "2026-12-02",
+  "ended": "2026-12-03",
+  "task": "An individual, resin-printable model of a card horse: true to the card, with its terrain and special detail, on a labelled free-standing base.",
+  "horses": [
+    {
+      "name": "Dust Bunny",
+      "verdict": "not accepted",
+      "versions": [
+        {
+          "file": "dust-bunny-v1.glb",
+          "label": "v1, before the anatomy feedback",
+          "done": "2026-12-02",
+          "round": 1
+        },
+        {
+          "file": "dust-bunny-v4.glb",
+          "label": "v4, its best",
+          "done": "2026-12-03",
+          "final": true,
+          "round": 4
+        }
+      ]
+    }
+  ],
+  "feedback": [
+    "It looks like a cryptid... horse anatomy doesnt look like that...."
+  ],
+  "notes": [
+    "It named these flaws itself: a crease at the withers, a chunky mane, and a pose not checked against the card."
+  ]
+}
