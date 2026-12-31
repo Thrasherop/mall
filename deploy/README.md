@@ -19,8 +19,7 @@ Run these in this folder.
 | See which are open | `./exhibit list` |
 | Add or remove an exhibit | See [exhibits/README.md](exhibits/README.md) |
 | See what mall-db keeps, and if it's well | `./db status` |
-| Make a private review link for the horses | `./db link <name>` |
-| See the links, or end one | `./db links`, `./db revoke <number>` |
+| Take new horse notes again after too many came in | `./db open notes` |
 | Read the notes about the horses | `cat mall-db/export/horse-notes.json`, or `./db notes` |
 | Remove a score, or a whole table | `./db scores`, `./db remove skyhop 3`, `./db clear skyhop` |
 | Everything else mall-db can do | `./db help` |
@@ -66,7 +65,7 @@ Two parts are kept out of the image:
 
 ### mall-db: what visitors leave behind
 
-A small program with one SQLite file, from the [mall-db repo](https://github.com/Thrasherop/mall-db). Only the mall reaches it: it has no port here and no way to the internet. **The mall works without it:** scores and the shared floor then aren't offered, and notes about the horses wait in the reviewer's browser until it is back.
+A small program with one SQLite file, from the [mall-db repo](https://github.com/Thrasherop/mall-db). Only the mall reaches it: it has no port here and no way to the internet. **The mall works without it:** scores and the shared floor then aren't offered, and notes about the horses wait in the writer's browser until it is back.
 
 **First start.** The folder has to be there first, or Docker makes one that belongs to root:
 
@@ -76,9 +75,9 @@ docker compose up -d
 ./db status
 ```
 
-**Review links.** `./db link Ann` prints a link once. Whoever has it can read and write Ann's notes, so send it privately. It works on all of Ann's devices. Lost it, or it got around? Make a new one and `./db revoke` the old one: the notes stay, also those not sent yet. Notes save as they are typed. Opening someone's link shows you as that person, so try things out with a link for yourself.
+**Horse notes.** Visitors type a name once and write; there are no accounts or links, and a name proves nothing. More than 10 KB within ten minutes, from everyone together, closes the notes until you run `./db open notes`. What was written meanwhile waits in the browser.
 
-**Reading the notes without any program:** `mall-db/export/horse-notes.json` always has all current ones, a moment after they were written. No keys or addresses are in it. `./db history <horse>` shows every older version.
+**Reading the notes without any program:** `mall-db/export/horse-notes.json` always has all current ones, a moment after they were written. No addresses are in it. `./db history <horse>` shows every older version.
 
 **Copies.** `mall-db/backups/` has one for each of the last 14 days, and one from before each update of the database. A copy beside the original doesn't help when the disk dies, so include `mall-db/` in your own backup. Copy from `backups/`: those files are always whole. To put one back:
 
@@ -127,7 +126,7 @@ Its settings (`read_only`, `cap_drop`, `no-new-privileges`) make sure of that. L
 | No scores and nothing can be put down | `./db status`, then `docker compose logs --tail 30 mall-db` |
 | mall-db keeps restarting: "unable to open" or "EACCES" | The folder `mall-db/` belongs to someone else: `sudo chown -R 1000:1000 mall-db` |
 | mall-db says "NOT STARTED, and nothing was changed" | The file is damaged, or from a newer version. Put a copy back, see above, or update |
-| A review link doesn't work | `./db links`: was it revoked? Was it copied whole? |
+| "Notes are closed" in the Stables | More than 10 KB of notes came in within ten minutes. `./db notes` shows them; `./db open notes` when all is well |
 | A game is still the old version | See Updating above |
 
 ### Removing it
