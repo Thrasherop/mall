@@ -26,6 +26,8 @@ services:
     container_name: mall-db
     restart: unless-stopped
     user: "1000:1000"                # owns the folder mall-db; make it before the first start, see README.md
+    environment:
+      LOCKERS_PASSWORD: ${LOCKERS_PASSWORD:-}  # for the lockers' management terminal; it comes from the file .env, see README.md
     volumes:
       - ./mall-db:/data
     read_only: true
