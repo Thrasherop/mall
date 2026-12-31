@@ -28,7 +28,7 @@ jobs:
         with:
           context: .
           push: true
-          pull: true          # always the newest arcade image
+          pull: true          # fresh base images; the arcade is the exact build the Dockerfile names
           platforms: linux/amd64
           tags: |
             ${{ env.IMAGE }}:latest
