@@ -34,6 +34,11 @@
     { "name": "Bustin' Dust", "round": 1, "status": "review" },
     { "name": "Calamity Jane", "round": 1, "status": "review" },
     { "name": "Candy Apple", "round": 1, "status": "review" },
-    { "name": "Rosie Sunshine", "round": 1, "status": "review" }
+    { "name": "Rosie Sunshine", "round": 1, "status": "review" },
+    { "name": "Spotty", "round": 1, "status": "review" },
+    { "name": "Star and Banner", "round": 1, "status": "review" },
+    { "name": "Lynne", "round": 1, "status": "review" },
+    { "name": "Bright Eyes", "round": 1, "status": "review" },
+    { "name": "Jennifer", "round": 1, "status": "review" }
   ]
 }
