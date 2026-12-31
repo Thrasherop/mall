@@ -17,7 +17,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     mem_limit: 512m
     pids_limit: 200
-    networks: [default, mall-worlds]  # the second one leads to mall-db and Block Worlds' container, and nowhere else
+    networks: [default, mall-worlds]  # the second one leads to mall-db and Block by Block' container, and nowhere else
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }

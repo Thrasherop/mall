@@ -1,5 +1,5 @@
 extends Node3D
-## Block Worlds: a storeroom with a chest for every Minecraft world the worlds service offers.
+## Block by Block: a storeroom with a chest for every Minecraft world the worlds service offers.
 ## One of them can have a golden chest of its own at the far end (public/worlds.json).
 ## The list is asked for when someone comes in. Opening a chest hands over to the page (site/worlds/shop.js).
 
@@ -12,7 +12,9 @@ const FIRST := -4.6                  # where the chests begin
 const STEP := 1.9
 const PRIZE := 2.6                   # room for the special one at the end
 const TINT := {"stone_a": "6e6f78", "stone_b": "5c5d66", "plank_a": "a9793f", "plank_b": "946733", "earth": "7a5333", "grass": "5fa043", "sand": "dcc98f", "end": "e3e0a3", "glow_a": "ffd9a0", "glow_b": "7fe0ff", "glow_c": "ffc861", "dark": "1b1a2b", "terracotta": "8a2f2a", "plum": "3a2350",
-	"gold_a": "d79a1e", "gold_b": "ffd24a", "stone_dark": "2a2a36", "stone_mid": "3c3c4b", "shoe_white": "f4f2ec", "shoe_black": "15151a", "shoe_sole": "e9e1cf", "shoe_lace": "ffffff", "shoe_lining": "2b2b33", "shoe_gold": "d9a520"}
+	"gold_a": "d79a1e", "gold_b": "ffd24a", "stone_dark": "2a2a36", "stone_mid": "3c3c4b", "shoe_white": "f4f2ec", "shoe_black": "15151a", "shoe_sole": "e9e1cf", "shoe_lace": "ffffff", "shoe_lining": "2b2b33", "shoe_gold": "d9a520",
+	"chest_rim": "321c14", "chest_grain": "99551e", "chest_oak": "c17a2d", "chest_honey": "db953b", "chest_light": "f0b452", "chest_iron": "d8e0e4", "chest_steel": "596271",
+	"gold_rim": "512906", "gold_edge": "875010", "gold_ochre": "b4740d", "gold_light": "ffea84", "gold_clasp": "ffe890", "gold_flash": "fffde2", "gold_shade": "ab6915"}
 const ISLES: Array[String] = ["isle_grass", "isle_nether", "isle_end"]
 
 var host: Node3D
@@ -50,7 +52,7 @@ func _raise(list: Array) -> void:
 	for i in bays:
 		for s in 2: _put("blocks_bay", Vector3(0, 0, -BAY * (i + 0.5)), PI * s)
 		if i % 2 == 1 and i < bays - 1: _put("lantern", Vector3(0, HIGH - 0.02, -BAY * (i + 0.5))); var o := OmniLight3D.new(); o.position = Vector3(0, 2.3, -BAY * (i + 0.5)); o.omni_range = 6.0; o.light_energy = 1.3; o.light_color = Color.html("ffc27a"); body.add_child(o)
-	var wall := _put("blocks_end", Vector3(0, 0, end)); _sign(wall, "sign", str(data.get("title", "Block Worlds")), 2.4, 0.26, "4a2f16")
+	var wall := _put("blocks_end", Vector3(0, 0, end)); _sign(wall, "sign", str(data.get("title", "Block by Block")), 2.4, 0.26, "4a2f16")
 	var fl := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(HALF * 2, -end); fl.mesh = pm; fl.position = Vector3(0, 0, end * 0.5); var fm := ShaderMaterial.new(); fm.shader = preload("res://worlds/shaders/cobble.gdshader"); fl.material_override = fm; body.add_child(fl)
 	Build.solid(body, Vector3(0, -0.25, end * 0.5), Vector3(HALF * 2 + 1, 0.5, -end + 0.4)); Build.solid(body, Vector3(0, HIGH, end * 0.5), Vector3(HALF * 2 + 1, 0.5, -end));      # down to the beams, or someone jumping on a chest has them in the eyes
 	Build.solid(body, Vector3(0, 1.6, end + 0.2), Vector3(HALF * 2, 3.4, 0.8))

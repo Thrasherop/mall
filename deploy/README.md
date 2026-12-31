@@ -1,6 +1,6 @@
 # The mall's folder
 
-This folder runs **mall.thrasherop.dev**: a 3D mall with the arcade, library, gallery and Block Worlds. One container serves a finished website. A second, small one, `mall-db`, keeps what visitors leave behind: high scores, things on the floor, and reviewers' notes about the horses. There are no accounts.
+This folder runs **mall.thrasherop.dev**: a 3D mall with the arcade, library, gallery and Block by Block. One container serves a finished website. A second, small one, `mall-db`, keeps what visitors leave behind: high scores, things on the floor, and reviewers' notes about the horses. There are no accounts.
 
 ## Quick reference
 
@@ -61,7 +61,7 @@ The image is `ghcr.io/thrasherop/mall`, built by GitHub from the [mall repo](htt
 Two parts are kept out of the image:
 
 - **Exhibits** come from `exhibits/` here, because they're other people's work.
-- **Block Worlds** gets its downloads from a separate container, in the [worlds repo](https://github.com/Thrasherop/worlds) (private for now). Without it, that shop says its storeroom can't be reached, and the rest of the mall works.
+- **Block by Block** gets its downloads from a separate container, in the [worlds repo](https://github.com/Thrasherop/worlds) (private for now). Without it, that shop says its storeroom can't be reached, and the rest of the mall works.
 
 ### mall-db: what visitors leave behind
 
@@ -109,7 +109,7 @@ Nothing updates by itself. A new version arrives when you pull it.
 | Read | `exhibits/`, `stls/` and `state/`, and nothing else on this machine | `mall-db/` |
 | Write | Nothing in this folder, and not its own website either | `mall-db/` |
 | Rights | None, except listening on its own port 80 | None. It runs as user 1000 |
-| Network | It can make outgoing connections, which it needs only to look up Minecraft player names for Block Worlds | Only the mall and the worlds container. No internet |
+| Network | It can make outgoing connections, which it needs only to look up Minecraft player names for Block by Block | Only the mall and the worlds container. No internet |
 
 Its settings (`read_only`, `cap_drop`, `no-new-privileges`) make sure of that. Leave them in when you change the file.
 
@@ -120,7 +120,7 @@ Its settings (`read_only`, `cap_drop`, `no-new-privileges`) make sure of that. L
 | 502 from nginx | The container isn't running: `docker compose up -d`, then read the log |
 | "port is already allocated" | Something else uses 8082. Change it in `docker-compose.yml` and in the nginx site |
 | A door says "Opening soon" | It's closed: `./doors open <door>`. People see it when they load the mall again |
-| Block Worlds' storeroom can't be reached | Its container isn't running (`~/containers/worlds`, `docker compose ps`), or `docker-compose.yml` here lacks the network `mall-worlds` |
+| Block by Block' storeroom can't be reached | Its container isn't running (`~/containers/worlds`, `docker compose ps`), or `docker-compose.yml` here lacks the network `mall-worlds` |
 | Every exhibit is closed | `state/` is missing or empty. Run `./exhibit list` once |
 | An exhibit is missing | Run `./exhibit list`. If it isn't listed there either, its folder is missing its `exhibit.json` |
 | No scores and nothing can be put down | `./db status`, then `docker compose logs --tail 30 mall-db` |

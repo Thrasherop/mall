@@ -17,7 +17,7 @@
 
   /** kit: anything with panel(title) -> { fill, close, open } */
   async function take(id, kit, known) {
-    const w = known ?? (await list()).worlds.find((x) => x.id === id), box = kit.panel(w?.name ?? 'Block Worlds'); if (!box) return; note.textContent = '';
+    const w = known ?? (await list()).worlds.find((x) => x.id === id), box = kit.panel(w?.name ?? 'Block by Block'); if (!box) return; note.textContent = '';
     if (!w) return box.fill(p("This world can't be had right now."), row(button('OK', () => box.close(), true)));
     const change = (warn) => box.fill(form('Which player name did you use on this world?', () => go(false), warn));
     const go = async (sure) => {
