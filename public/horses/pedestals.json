@@ -39,6 +39,12 @@
     { "name": "Star and Banner", "round": 1, "status": "review" },
     { "name": "Lynne", "round": 1, "status": "review" },
     { "name": "Bright Eyes", "round": 1, "status": "review" },
-    { "name": "Jennifer", "round": 1, "status": "review" }
+    { "name": "Jennifer", "round": 1, "status": "review" },
+    { "name": "Watch Fob", "round": 1, "status": "review" },
+    { "name": "Bertie", "round": 1, "status": "review" },
+    { "name": "Evening and Night", "round": 1, "status": "review" },
+    { "name": "Molly Sue", "round": 1, "status": "review" },
+    { "name": "Pamaloosa", "round": 1, "status": "review" },
+    { "name": "Zippity Doodah", "round": 1, "status": "review" }
   ]
 }
