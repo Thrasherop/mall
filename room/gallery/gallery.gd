@@ -10,6 +10,7 @@ const DEEP := 7.4                    # of the side rooms, away from the hall
 const HIGH := 3.9
 const PORCH := Vector2(0.6, 3.6)     # just inside, the ceiling is lower for this far and this high: higher, and one sees its roof over the shopfront
 const SKYLIGHT := 1.6                # and where the skylight begins, for the same reason
+const WAY := 2.806                   # height of the doorway from the mall: a ground-floor front, and 6 mm
 const T := 0.3                       # walls
 const DOOR := Vector2(2.4, 2.8)
 const HANG := 1.62                   # height of a picture's middle
@@ -169,8 +170,8 @@ func _atrium() -> void:
 			var arch := _put("gallery_arch", a.arch, -s * PI / 2)
 			if a.name != "": _sign(arch, "sign", a.name, 1.75, 0.17, "ffe2a8"); _sign(arch, "sign_back", "Back to the hall", 1.75, 0.14, "ffe2a8")
 			else: shows[shows.keys()[_nth(a)]].arch = arch
-	for s: float in [-1.0, 1.0]: _wall(self, Vector3(s * 1.1, 0, -T * 0.5), Vector3(s * (HALL + T), 0, -T * 0.5), "f3eee4", [], "", PORCH.y)
-	var over := Vector3(2.4, PORCH.y - 2.05, T); add_child(Build.box(Vector3(0, 2.05 + over.y * 0.5, -T * 0.5), over, "wall", {"wall": "f3eee4"})); Build.solid(self, Vector3(0, 2.05 + over.y * 0.5, -T * 0.5), over)
+	for s: float in [-1.0, 1.0]: _wall(self, Vector3(s * 1.106, 0, -T * 0.5), Vector3(s * (HALL + T), 0, -T * 0.5), "f3eee4", [], "", PORCH.y)      # 6 mm behind the sides of the way in, or their ends lie in one plane
+	var over := Vector3(2.4, PORCH.y - WAY, T); add_child(Build.box(Vector3(0, WAY + over.y * 0.5, -T * 0.5), over, "wall", {"wall": "f3eee4"})); Build.solid(self, Vector3(0, WAY + over.y * 0.5, -T * 0.5), over)
 	_wall(self, Vector3(-HALL - T, 0, end - T * 0.5), Vector3(HALL + T, 0, end - T * 0.5), "f3eee4")
 	_plane(self, -HALL - T, HALL + T, 0.0, end, 0.0, _boards()); Build.solid(self, Vector3(0, -0.25, end * 0.5), Vector3(HALL * 2 + 1, 0.5, -end + 0.6)); Build.solid(self, Vector3(0, HIGH + 0.25, end * 0.5), Vector3(HALL * 2 + 1, 0.5, -end))
 	# a long skylight down the middle
