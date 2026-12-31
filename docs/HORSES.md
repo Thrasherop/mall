@@ -47,9 +47,11 @@ Always the best version so far: nobody has to wait for the sign-off to see a hor
 
 E at a pedestal opens the horse in the page (`site/horses/view.js`): it turns with the mouse, zooms with the wheel, and can be shown painted or plain grey, which is the same model without its paint. The plain page has the same thing, for phones and tablets.
 
-Notes and verdicts are kept in the visitor's browser (`site/horses/notes.js`). A **reviewer** comes with a private link, `/horses/#review=<key>`, and has them saved in the mall as they type, on all their devices; notes written before that go along. The owner makes links with `./db link <name>` on the server (see [deploy/README.md](../deploy/README.md)). The part after `#` never reaches a server's log. The page says "Saved", or "Not saved yet" while the mall can't be reached; then the note waits in the browser and goes out by itself. If someone wrote about the same horse on two devices without a connection, the page shows both and asks. Nothing is ever replaced unseen, and [mall-db](https://github.com/Thrasherop/mall-db) keeps the older versions.
+Notes and verdicts are kept in the visitor's browser (`site/horses/notes.js`). At the first one the page asks for a **name**, and from then on they are saved in the mall under it. The same name on another device brings them there too. A name is no password, and nobody checks it: this is a guest book. A note is sent when it is finished, not at every letter. The page says "Saved", or "Not saved yet" while the mall can't be reached; then the note waits in the browser and goes out by itself. If someone wrote about the same horse on two devices without a connection, the page shows both and asks. Nothing is ever replaced unseen, and [mall-db](https://github.com/Thrasherop/mall-db) keeps the older versions.
 
-Everyone else's notes stay in their browser until they download them at the front of the room or on the plain page. Clearing the browser's data deletes them. A note belongs to the round it was written on: when a newer one stands there, it is shown as being about the earlier one.
+If more than 10 KB of notes arrive within ten minutes, from everyone together, they close and the page says so. The owner looks and opens them again: see [deploy/README.md](../deploy/README.md).
+
+A note belongs to the round it was written on: when a newer one stands there, it is shown as being about the earlier one.
 
 The download, and `mall-db/export/horse-notes.json` on the server, which also says `"by"` whom each note is and has a time in `made`:
 
