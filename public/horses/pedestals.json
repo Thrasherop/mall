@@ -25,6 +25,9 @@
     { "name": "Belle", "round": 1, "status": "review" },
     { "name": "Buddy", "round": 1, "status": "review" },
     { "name": "Gretchen", "round": 1, "status": "review" },
-    { "name": "Rebel Lady", "round": 1, "status": "review" }
+    { "name": "Rebel Lady", "round": 1, "status": "review" },
+    { "name": "Roamin' Rachel", "round": 1, "status": "review" },
+    { "name": "Maria", "round": 1, "status": "review" },
+    { "name": "Stormy", "round": 1, "status": "review" }
   ]
 }

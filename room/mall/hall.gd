@@ -105,7 +105,7 @@ func _shell() -> void:
 			if b == bays - 1: var long_ := BAY - LAND + NOSE; g.scale.z = long_ / BAY; g.position.z = z_far + LAND - NOSE + long_ * 0.5       # the landing takes over from here
 			if plain_bay: _put("wall_bay", Vector3(0, 0, z), t); Build.solid(self, Vector3(s * (HALF + 0.05), 2.1, z), Vector3(0.5, 4.3, BAY)); _upper_wall(s, z)
 	for r in rows + 1:
-		for s: float in [-1.0, 1.0]: var z := -2.0 - BAY * r; _put("pillar", Vector3(s * (HALF - 0.1), 0, z), -s * PI / 2); Build.solid(self, Vector3(s * (HALF - 0.1), 2.1, z), Vector3(0.32, 4.24, 0.62)); add_child(Build.box(Vector3(s * (HALF - 0.05), UP + 1.38, z), Vector3(0.3, 2.76, 0.62), "cream")); add_child(Build.box(Vector3(s * (HALF - 0.07), UP + 2.6, z), Vector3(0.36, 0.1, 0.68), "brass"))
+		for s: float in [-1.0, 1.0]: var z := -2.0 - BAY * r; _put("pillar", Vector3(s * (HALF - 0.1), 0, z), -s * PI / 2); Build.solid(self, Vector3(s * (HALF - 0.1), 2.1, z), Vector3(0.32, 4.24, 0.62)); add_child(Build.box(Vector3(s * (HALF - 0.05), UP + 1.38, z), Vector3(0.3, 2.76, 0.62), "cream")); Build.solid(self, Vector3(s * (HALF - 0.05), UP + 1.38, z), Vector3(0.3, 2.76, 0.62)); add_child(Build.box(Vector3(s * (HALF - 0.07), UP + 2.6, z), Vector3(0.36, 0.1, 0.68), "brass"))
 	var long := z_near - z_far; var mid := (z_near + z_far) * 0.5; var walk := z_near - z_far - LAND; var walk_z := (z_near + z_far + LAND) * 0.5
 	for s: float in [-1.0, 1.0]:
 		Build.solid(self, Vector3(s * (HALF + EDGE) * 0.5, UP - 0.175, walk_z), Vector3(HALF - EDGE, 0.35, walk)); Build.rail(self, Vector3(s * (EDGE + 0.07), UP, walk_z), Vector2(0.12, walk))
