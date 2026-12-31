@@ -17,6 +17,10 @@ func _run() -> void:
 			var w := Join.begin(r, host.piece_size(r)); var list: Array = w.todo.map(func(t: Array) -> MeshInstance3D: return t[0]); before += list.size(); while not Join.step(w, 1e6): pass
 			count += w.into.size(); for m: MeshInstance3D in list: parts.append([m, m.global_transform, _colours(m), host.get_path_to(m)])
 	print("joined %d parts into %d" % [before, count]); if before < 500 or count > before / 3: print("FAIL that is less than expected"); quit(1); return
+	# A picture is only fetched in a page, so nothing above would notice that its empty frame was joined.
+	var hung := 0; var lost := 0
+	for z: Node3D in host.zones: for x: Variant in (z.get("pics") if z.get("pics") is Array else []): hung += 1; lost += int(parts.any(func(q: Array) -> bool: return x.mat in q[2]))
+	print("%d pictures hang free" % (hung - lost)); if hung == 0 or lost > 0: print("FAIL %d of %d pictures were joined before they were loaded" % [lost, hung]); quit(1); return
 	await _use()
 
 func _colours(m: MeshInstance3D) -> Array: return range(m.mesh.get_surface_count()).map(func(i: int) -> Material: return m.get_active_material(i)) if m.mesh else []

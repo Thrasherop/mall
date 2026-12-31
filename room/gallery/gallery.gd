@@ -97,7 +97,7 @@ func _picture(a: Hall, p: Dictionary, s: Vector2, at: Vector3, out: Vector3, on:
 	var fm := MeshInstance3D.new(); fm.mesh = frame.commit(); fm.material_override = Build.mat("brass" if prefix == "pic:" else "white", TINT); n.add_child(fm)
 	# a pool of light on the wall, without a real lamp
 	var glow := MeshInstance3D.new(); var gq := QuadMesh.new(); gq.size = Vector2(s.x + 1.5, s.y + 1.7); glow.mesh = gq; glow.position = Vector3(0, 0.12, 0.004); glow.material_override = _pool(); n.add_child(glow)
-	var face := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = s; face.mesh = q; face.position.z = 0.02; var mat := StandardMaterial3D.new(); mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mat.albedo_color = Color.html("2a2734"); mat.disable_fog = true; face.material_override = mat; n.add_child(face)
+	var face := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = s; face.mesh = q; face.position.z = 0.02; var mat := StandardMaterial3D.new(); mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mat.albedo_color = Color.html("2a2734"); mat.disable_fog = true; face.material_override = mat; n.add_child(Build.moves(face))      # its picture comes later
 	if s.x > 0.8: var lamp := _put("gallery_light", Vector3(0, HIGH - HANG - 0.02, 0.95), 0.0, n); lamp.scale = Vector3(minf(s.x / 1.6, 1.2), 1, 1)
 	_plaque(n, p, s, prefix)
 	var pic := Pic.new(); pic.info = p; pic.mat = mat; pic.node = n; pic.base = base; pic.room = a; pics.append(pic)
