@@ -1,0 +1,28 @@
+# Once a day: a pull request when the arcade has a new build. Merging it builds the new mall.
+# Needs "Allow GitHub Actions to create and approve pull requests" (repo Settings, Actions, General).
+name: Look for a new arcade
+on:
+  schedule:
+    - cron: "47 9 * * *"      # half an hour after the arcade looks for new games
+  workflow_dispatch:
+jobs:
+  updates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - run: |
+          found=$(node tools/arcade.mjs --apply); if [ -z "$found" ]; then exit 0; fi      # nothing newer
+          read -r old new <<< "$found"
+          branch="update/arcade-$new"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then exit 0; fi
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -q -c "$branch"; git commit -qam "Arcade $new"; git push -q origin "$branch"
+          gh pr create --head "$branch" --title "Arcade $new" --body "Was $old. To go back later: \`node tools/arcade.mjs --apply $old\`."
