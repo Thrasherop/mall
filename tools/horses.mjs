@@ -7,10 +7,14 @@ const json = (f) => JSON.parse(fs.readFileSync(f, 'utf8')), BIG = 6e6;
 const PRIVATE = /[A-Za-z]:[\\/]|\/(?:home|Users)\/|docs\.google|drive\.google|photos\.app|[\w.+-]+@[\w-]+\.\w/i;
 const day = (d) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d ?? ''); return m ? `${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m[2] - 1]} ${+m[3]}, ${m[1]}` : null; };
 
+const slugOf = (name) => name.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-');
+
 export function horses({ P, D, need, problems, room_ }) {
   const at = P('horses/attempts'), attempts = [], stations = {}, list = json(P('horses/collection.json')), names = list.horses.map((h) => h.name);
   if (new Set(names).size !== names.length) problems.push('horses/collection.json: a name is there twice'); if (list.centre && !names.includes(list.centre)) problems.push(`horses/collection.json: "centre" is "${list.centre}", which isn't in the list`);
   for (const h of list.horses) need(`horses/collection.json: ${h.name}`, h, ['name', 'kind', 'coat']);
+  // the card each was made from: cards/<name>.webp
+  fs.mkdirSync(D('horses/cards'), { recursive: true }); for (const h of list.horses) { const f = `cards/${slugOf(h.name)}.webp`; if (fs.existsSync(P('horses', f))) { fs.copyFileSync(P('horses', f), D('horses', f)); h.card = f; } else console.log(`  note: ${h.name} has no card picture yet`); }
   fs.mkdirSync(D('horses/attempts'), { recursive: true });
   for (const id of fs.readdirSync(at).sort()) {
     const dir = path.join(at, id), file = path.join(dir, 'attempt.json'), where = `horses/attempts/${id}`, bad = (t) => problems.push(`${where}: ${t}`); if (!fs.statSync(dir).isDirectory()) continue;
@@ -31,9 +35,9 @@ export function horses({ P, D, need, problems, room_ }) {
   for (const l of up.horses) {
     const bad = (t) => problems.push(`horses/pedestals.json: ${l.name ?? '(no name)'}: ${t}`), h = list.horses.find((x) => x.name === l.name); if (!h) { bad("isn't in collection.json"); continue; } if (on.has(l.name)) bad('is there twice'); on.add(l.name);
     if (!(Number.isInteger(l.round) && l.round > 0)) { bad('"round" must be a whole number'); continue; } if (!['review', 'approved'].includes(l.status)) bad('"status" must be "review" or "approved"');
-    const slug = l.name.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-'), id = `${slug}-r${l.round}`, file = P('horses/pedestals', id + '.glb'); if (!fs.existsSync(file)) { bad(`pedestals/${id}.glb is missing`); continue; } if (fs.statSync(file).size > BIG) bad(`${id}.glb is over ${BIG / 1e6} MB: make a lighter one`);
+    const slug = slugOf(l.name), id = `${slug}-r${l.round}`, file = P('horses/pedestals', id + '.glb'); if (!fs.existsSync(file)) { bad(`pedestals/${id}.glb is missing`); continue; } if (fs.statSync(file).size > BIG) bad(`${id}.glb is over ${BIG / 1e6} MB: make a lighter one`);
     try { const m = horseFile(file); if (m.triangles > 130000) bad(`${id}.glb has ${m.triangles} triangles: make a lighter one, of about 100,000`); if (!m.paint) console.log(`  note: ${l.name} has no paint yet`); fs.writeFileSync(D('horses/pedestals', id + '.horse'), m.data); } catch (e) { bad(`${id}.glb: ${e.message}`); continue; }
-    Object.assign(h, { slug, round: l.round, status: l.status, by: l.by ?? up.by ?? '', model: `pedestals/${id}.horse` });
+    Object.assign(h, { slug, round: l.round, status: l.status, by: l.by ?? up.by ?? '', model: `pedestals/${id}.horse`, turn: up.horses.indexOf(l) });      // turn: the newest have the highest
   }
   for (const old of fs.readdirSync(P('horses/pedestals')).filter((x) => x.endsWith('.glb') && !list.horses.some((h) => h.model === `pedestals/${x.replace(/\.glb$/, '.horse')}`))) console.log(`  note: public/horses/pedestals/${old} isn't used any more and can go`);
   room_('horses', { title: 'The Stables', attempts, horses: list.horses, centre: list.centre ?? '' }, stations); const n = (s) => list.horses.filter((h) => h.status === s).length; console.log(`  horses: ${attempts.length} attempts; of ${names.length}, ${n('approved')} signed off and ${n('review')} in review`);
