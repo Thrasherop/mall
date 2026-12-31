@@ -45,6 +45,9 @@
     { "name": "Evening and Night", "round": 1, "status": "review" },
     { "name": "Molly Sue", "round": 1, "status": "review" },
     { "name": "Pamaloosa", "round": 1, "status": "review" },
-    { "name": "Zippity Doodah", "round": 1, "status": "review" }
+    { "name": "Zippity Doodah", "round": 1, "status": "review" },
+    { "name": "Blondie and Cream", "round": 1, "status": "review" },
+    { "name": "Ungainly", "round": 1, "status": "review" },
+    { "name": "Denver and Blaze", "round": 1, "status": "review" }
   ]
 }
