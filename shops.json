@@ -9,7 +9,7 @@
       "members": { "name": "Members' reading room", "about": "Your own documents and videos, for people with an account.", "url": "https://thrasherop.dev/index.php/apps/mall/library", "soon": true } },
     { "id": "horses", "name": "The Stables", "sign": "THE STABLES", "tagline": "One card horse, sculpted by different AI models. And the collection, as it gets finished.",
       "look": "stable", "colors": ["#23402f", "#c99a4b"], "unit": 2, "wide": 2, "room": "horses", "list": "horses/" },
-    { "id": "worlds", "name": "Block Worlds", "sign": "BLOCK WORLDS", "tagline": "Take home a copy of the Minecraft worlds you played on.",
+    { "id": "worlds", "name": "Block by Block", "sign": "BLOCK BY BLOCK", "tagline": "Take home a copy of the Minecraft worlds you played on.",
       "look": "blocks", "colors": ["#3b6b3a", "#c9a06a"], "unit": 7, "room": "worlds", "list": "worlds/" },
     { "id": "gallery", "name": "The Gallery", "sign": "GALLERY", "tagline": "Space photos, old maps and paintings.",
       "look": "gallery", "colors": ["#f4f1ea", "#1e1e24"], "unit": 8, "room": "gallery", "list": "gallery/",
