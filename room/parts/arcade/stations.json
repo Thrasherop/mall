@@ -1,0 +1,1112 @@
+{
+  "frame": {
+    "at": [
+      -18.17,
+      8.187
+    ],
+    "yaw": 102.02
+  },
+  "storey": 6.0,
+  "units": "metres, x z in arcade frame, y=(floor-1)*storey. Godot yaw degrees. Zero faces +Z. stand_at faces turn+180.",
+  "places": [
+    {
+      "floor": 1,
+      "at": [
+        0.0,
+        -5.6
+      ],
+      "turn": 0,
+      "stand": "table",
+      "state": "station",
+      "id": "orrery",
+      "slot": 1,
+      "catalog_index": 0,
+      "stand_at": [
+        0.0,
+        -3.81
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        -6.0,
+        -5.0
+      ],
+      "turn": 0.0,
+      "stand": "pillar",
+      "state": "worn",
+      "id": null,
+      "slot": 2,
+      "catalog_index": 1,
+      "stand_at": [
+        -6.0,
+        -3.64
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        -1.95,
+        -9.945
+      ],
+      "turn": -0.0,
+      "stand": "island",
+      "state": "station",
+      "id": "entry:gnomon",
+      "slot": 3,
+      "catalog_index": 2,
+      "stand_at": [
+        -1.95,
+        -8.585
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        -0.2,
+        -9.945
+      ],
+      "turn": -0.0,
+      "stand": "island",
+      "state": "station",
+      "id": "entry:please-leave-a-gap",
+      "slot": 4,
+      "catalog_index": 3,
+      "stand_at": [
+        -0.2,
+        -8.585
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        1.55,
+        -9.945
+      ],
+      "turn": -0.0,
+      "stand": "island",
+      "state": "station",
+      "id": "entry:dear-odile",
+      "slot": 5,
+      "catalog_index": 4,
+      "stand_at": [
+        1.55,
+        -8.585
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        -1.95,
+        -11.255
+      ],
+      "turn": 180.0,
+      "stand": "island",
+      "state": "station",
+      "id": "entry:dear-odile-v2",
+      "slot": 6,
+      "catalog_index": 5,
+      "stand_at": [
+        -1.95,
+        -12.615
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        -0.2,
+        -11.255
+      ],
+      "turn": 180.0,
+      "stand": "island",
+      "state": "station",
+      "id": "entry:the-hem-of-the-sea",
+      "slot": 7,
+      "catalog_index": 6,
+      "stand_at": [
+        -0.2,
+        -12.615
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        1.55,
+        -11.255
+      ],
+      "turn": 180.0,
+      "stand": "island",
+      "state": "worn",
+      "id": null,
+      "slot": 8,
+      "catalog_index": 7,
+      "stand_at": [
+        1.55,
+        -12.615
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        -7.875,
+        -11.745
+      ],
+      "turn": -0.0,
+      "stand": "island",
+      "state": "station",
+      "id": "entry:claude-2025-05-22-14-44",
+      "slot": 9,
+      "catalog_index": 8,
+      "stand_at": [
+        -7.875,
+        -10.385
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        -6.125,
+        -11.745
+      ],
+      "turn": -0.0,
+      "stand": "island",
+      "state": "station",
+      "id": "entry:platformer-claude-may-2025",
+      "slot": 10,
+      "catalog_index": 9,
+      "stand_at": [
+        -6.125,
+        -10.385
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        -7.875,
+        -13.055
+      ],
+      "turn": 180.0,
+      "stand": "island",
+      "state": "station",
+      "id": "entry:claude-4-2025-06-02-14-39",
+      "slot": 11,
+      "catalog_index": 10,
+      "stand_at": [
+        -7.875,
+        -14.415
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        -6.125,
+        -13.055
+      ],
+      "turn": 180.0,
+      "stand": "island",
+      "state": "worn",
+      "id": null,
+      "slot": 12,
+      "catalog_index": 11,
+      "stand_at": [
+        -6.125,
+        -14.415
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        -9.753,
+        -19.169
+      ],
+      "turn": 6.23,
+      "stand": "wall",
+      "state": "station",
+      "id": "entry:sideglass",
+      "slot": 13,
+      "catalog_index": 26,
+      "stand_at": [
+        -9.6054,
+        -17.817
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        -8.014,
+        -19.359
+      ],
+      "turn": 6.23,
+      "stand": "wall",
+      "state": "station",
+      "id": "entry:afterwire",
+      "slot": 14,
+      "catalog_index": 27,
+      "stand_at": [
+        -7.8664,
+        -18.007
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        -6.274,
+        -19.549
+      ],
+      "turn": 6.23,
+      "stand": "wall",
+      "state": "station",
+      "id": "entry:sideglass-v4",
+      "slot": 15,
+      "catalog_index": 28,
+      "stand_at": [
+        -6.1264,
+        -18.197
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        -4.534,
+        -19.739
+      ],
+      "turn": 6.23,
+      "stand": "wall",
+      "state": "reserve",
+      "id": null,
+      "slot": 16,
+      "stand_at": [
+        -4.3864,
+        -18.387
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        -2.795,
+        -19.929
+      ],
+      "turn": 6.23,
+      "stand": "wall",
+      "state": "reserve",
+      "id": null,
+      "slot": 17,
+      "stand_at": [
+        -2.6474,
+        -18.577
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        1.925,
+        -20.024
+      ],
+      "turn": -6.23,
+      "stand": "wall",
+      "state": "reserve",
+      "id": null,
+      "slot": 18,
+      "stand_at": [
+        1.7774,
+        -18.672
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        3.665,
+        -19.834
+      ],
+      "turn": -6.23,
+      "stand": "wall",
+      "state": "reserve",
+      "id": null,
+      "slot": 19,
+      "stand_at": [
+        3.5174,
+        -18.482
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        -4.55,
+        -6.0
+      ],
+      "turn": 90.0,
+      "stand": "pillar",
+      "state": "reserve",
+      "id": null,
+      "slot": 20,
+      "stand_at": [
+        -3.19,
+        -6.0
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        -6.0,
+        -7.0
+      ],
+      "turn": 180.0,
+      "stand": "pillar",
+      "state": "reserve",
+      "id": null,
+      "slot": 21,
+      "stand_at": [
+        -6.0,
+        -8.36
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        -3.525,
+        -10.145
+      ],
+      "turn": -0.0,
+      "stand": "island",
+      "state": "station",
+      "id": "entry:chatgpt-2025-07-23-20-44",
+      "slot": 22,
+      "catalog_index": 12,
+      "stand_at": [
+        -3.525,
+        -8.785
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        -1.775,
+        -10.145
+      ],
+      "turn": -0.0,
+      "stand": "island",
+      "state": "station",
+      "id": "entry:o3-2025-08-05-22-34",
+      "slot": 23,
+      "catalog_index": 13,
+      "stand_at": [
+        -1.775,
+        -8.785
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        -0.025,
+        -10.145
+      ],
+      "turn": -0.0,
+      "stand": "island",
+      "state": "station",
+      "id": "entry:platformer-sonnet-4",
+      "slot": 24,
+      "catalog_index": 14,
+      "stand_at": [
+        -0.025,
+        -8.785
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        1.725,
+        -10.145
+      ],
+      "turn": -0.0,
+      "stand": "island",
+      "state": "station",
+      "id": "entry:gpt-oss-20b-2025-08-05-16-07",
+      "slot": 25,
+      "catalog_index": 15,
+      "stand_at": [
+        1.725,
+        -8.785
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        -3.525,
+        -11.455
+      ],
+      "turn": 180.0,
+      "stand": "island",
+      "state": "station",
+      "id": "entry:gpt-oss-20b-2025-08-05-21-28",
+      "slot": 26,
+      "catalog_index": 16,
+      "stand_at": [
+        -3.525,
+        -12.815
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        -1.775,
+        -11.455
+      ],
+      "turn": 180.0,
+      "stand": "island",
+      "state": "station",
+      "id": "entry:o4-mini-2025-08-05-20-22",
+      "slot": 27,
+      "catalog_index": 17,
+      "stand_at": [
+        -1.775,
+        -12.815
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        -0.025,
+        -11.455
+      ],
+      "turn": 180.0,
+      "stand": "island",
+      "state": "station",
+      "id": "entry:gpt-5-2025-08-07-14-01",
+      "slot": 28,
+      "catalog_index": 18,
+      "stand_at": [
+        -0.025,
+        -12.815
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        1.725,
+        -11.455
+      ],
+      "turn": 180.0,
+      "stand": "island",
+      "state": "station",
+      "id": "entry:astra-sky-runner",
+      "slot": 29,
+      "catalog_index": 19,
+      "stand_at": [
+        1.725,
+        -12.815
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        -2.65,
+        -14.345
+      ],
+      "turn": -0.0,
+      "stand": "island",
+      "state": "station",
+      "id": "entry:skybound",
+      "slot": 30,
+      "catalog_index": 20,
+      "stand_at": [
+        -2.65,
+        -12.985
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        -0.9,
+        -14.345
+      ],
+      "turn": -0.0,
+      "stand": "island",
+      "state": "station",
+      "id": "entry:skybound-v2",
+      "slot": 31,
+      "catalog_index": 21,
+      "stand_at": [
+        -0.9,
+        -12.985
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        0.85,
+        -14.345
+      ],
+      "turn": -0.0,
+      "stand": "island",
+      "state": "station",
+      "id": "entry:skyhop",
+      "slot": 32,
+      "catalog_index": 22,
+      "stand_at": [
+        0.85,
+        -12.985
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        -2.65,
+        -15.655
+      ],
+      "turn": 180.0,
+      "stand": "island",
+      "state": "station",
+      "id": "entry:skyhop-v2",
+      "slot": 33,
+      "catalog_index": 23,
+      "stand_at": [
+        -2.65,
+        -17.015
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        -0.9,
+        -15.655
+      ],
+      "turn": 180.0,
+      "stand": "island",
+      "state": "station",
+      "id": "entry:skybound-opus",
+      "slot": 34,
+      "catalog_index": 24,
+      "stand_at": [
+        -0.9,
+        -17.015
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        0.85,
+        -15.655
+      ],
+      "turn": 180.0,
+      "stand": "island",
+      "state": "station",
+      "id": "entry:skybound-opus-v2",
+      "slot": 35,
+      "catalog_index": 25,
+      "stand_at": [
+        0.85,
+        -17.015
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        -9.753,
+        -19.169
+      ],
+      "turn": 6.23,
+      "stand": "wall",
+      "state": "reserve",
+      "id": null,
+      "slot": 36,
+      "stand_at": [
+        -9.6054,
+        -17.817
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        -8.014,
+        -19.359
+      ],
+      "turn": 6.23,
+      "stand": "wall",
+      "state": "reserve",
+      "id": null,
+      "slot": 37,
+      "stand_at": [
+        -7.8664,
+        -18.007
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        -6.274,
+        -19.549
+      ],
+      "turn": 6.23,
+      "stand": "wall",
+      "state": "reserve",
+      "id": null,
+      "slot": 38,
+      "stand_at": [
+        -6.1264,
+        -18.197
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        -4.534,
+        -19.739
+      ],
+      "turn": 6.23,
+      "stand": "wall",
+      "state": "reserve",
+      "id": null,
+      "slot": 39,
+      "stand_at": [
+        -4.3864,
+        -18.387
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        -2.795,
+        -19.929
+      ],
+      "turn": 6.23,
+      "stand": "wall",
+      "state": "reserve",
+      "id": null,
+      "slot": 40,
+      "stand_at": [
+        -2.6474,
+        -18.577
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        5.4043,
+        -19.6442
+      ],
+      "turn": -6.23,
+      "stand": "back",
+      "state": "reserve",
+      "id": null,
+      "slot": 41,
+      "stand_at": [
+        5.2567,
+        -18.2922
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        10.6233,
+        -19.0745
+      ],
+      "turn": -6.23,
+      "stand": "back",
+      "state": "reserve",
+      "id": null,
+      "slot": 42,
+      "stand_at": [
+        10.4757,
+        -17.7225
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        1.925,
+        -20.024
+      ],
+      "turn": -6.23,
+      "stand": "back",
+      "state": "reserve",
+      "id": null,
+      "slot": 43,
+      "stand_at": [
+        1.7774,
+        -18.672
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        3.6647,
+        -19.8341
+      ],
+      "turn": -6.23,
+      "stand": "back",
+      "state": "reserve",
+      "id": null,
+      "slot": 44,
+      "stand_at": [
+        3.5171,
+        -18.4821
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        -10.932,
+        -13.8736
+      ],
+      "turn": 104.0688,
+      "stand": "side",
+      "state": "reserve",
+      "id": null,
+      "slot": 45,
+      "stand_at": [
+        -9.6128,
+        -14.2042
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        -11.4131,
+        -15.7936
+      ],
+      "turn": 104.0688,
+      "stand": "side",
+      "state": "reserve",
+      "id": null,
+      "slot": 46,
+      "stand_at": [
+        -10.0939,
+        -16.1242
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        -2.625,
+        -14.665
+      ],
+      "turn": 0,
+      "stand": "expansion",
+      "state": "reserve",
+      "id": null,
+      "slot": 47,
+      "stand_at": [
+        -2.625,
+        -13.305
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        -2.625,
+        -15.975
+      ],
+      "turn": 180,
+      "stand": "expansion",
+      "state": "reserve",
+      "id": null,
+      "slot": 48,
+      "stand_at": [
+        -2.625,
+        -17.335
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        -0.875,
+        -14.665
+      ],
+      "turn": 0,
+      "stand": "expansion",
+      "state": "reserve",
+      "id": null,
+      "slot": 49,
+      "stand_at": [
+        -0.875,
+        -13.305
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        -0.875,
+        -15.975
+      ],
+      "turn": 180,
+      "stand": "expansion",
+      "state": "reserve",
+      "id": null,
+      "slot": 50,
+      "stand_at": [
+        -0.875,
+        -17.335
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        0.875,
+        -14.665
+      ],
+      "turn": 0,
+      "stand": "expansion",
+      "state": "reserve",
+      "id": null,
+      "slot": 51,
+      "stand_at": [
+        0.875,
+        -13.305
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        0.875,
+        -15.975
+      ],
+      "turn": 180,
+      "stand": "expansion",
+      "state": "reserve",
+      "id": null,
+      "slot": 52,
+      "stand_at": [
+        0.875,
+        -17.335
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        2.625,
+        -14.665
+      ],
+      "turn": 0,
+      "stand": "expansion",
+      "state": "reserve",
+      "id": null,
+      "slot": 53,
+      "stand_at": [
+        2.625,
+        -13.305
+      ]
+    },
+    {
+      "floor": 1,
+      "at": [
+        2.625,
+        -15.975
+      ],
+      "turn": 180,
+      "stand": "expansion",
+      "state": "reserve",
+      "id": null,
+      "slot": 54,
+      "stand_at": [
+        2.625,
+        -17.335
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        -8.9522,
+        -5.9736
+      ],
+      "turn": 104.0688,
+      "stand": "side",
+      "state": "reserve",
+      "id": null,
+      "slot": 55,
+      "stand_at": [
+        -7.633,
+        -6.3042
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        -9.4334,
+        -7.8936
+      ],
+      "turn": 104.0688,
+      "stand": "side",
+      "state": "reserve",
+      "id": null,
+      "slot": 56,
+      "stand_at": [
+        -8.1142,
+        -8.2242
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        -9.9145,
+        -9.8136
+      ],
+      "turn": 104.0688,
+      "stand": "side",
+      "state": "reserve",
+      "id": null,
+      "slot": 57,
+      "stand_at": [
+        -8.5953,
+        -10.1442
+      ]
+    },
+    {
+      "floor": 2,
+      "at": [
+        -10.3957,
+        -11.7336
+      ],
+      "turn": 104.0688,
+      "stand": "side",
+      "state": "reserve",
+      "id": null,
+      "slot": 58,
+      "stand_at": [
+        -9.0765,
+        -12.0642
+      ]
+    }
+  ],
+  "props": [
+    {
+      "model": "prizes",
+      "floor": 1,
+      "at": [
+        -9.3496,
+        -7.7446
+      ],
+      "turn": 104.0688,
+      "size": [
+        3.66,
+        1.48
+      ]
+    },
+    {
+      "model": "stool",
+      "floor": 1,
+      "at": [
+        -7.8721,
+        -6.8674
+      ],
+      "turn": 284.0688,
+      "size": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "model": "stool",
+      "floor": 1,
+      "at": [
+        -8.1662,
+        -8.0411
+      ],
+      "turn": 284.0688,
+      "size": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "model": "stool",
+      "floor": 1,
+      "at": [
+        -8.4603,
+        -9.2148
+      ],
+      "turn": 284.0688,
+      "size": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "model": "change",
+      "floor": 1,
+      "at": [
+        -1.5,
+        -0.97
+      ],
+      "turn": 180,
+      "size": [
+        1.03,
+        0.94
+      ]
+    },
+    {
+      "model": "change",
+      "floor": 2,
+      "at": [
+        1.5,
+        -0.97
+      ],
+      "turn": 180,
+      "size": [
+        1.03,
+        0.94
+      ]
+    }
+  ],
+  "outline": [
+    [
+      -8.1796,
+      0.8942
+    ],
+    [
+      0.0,
+      0.0
+    ],
+    [
+      8.1803,
+      0.8932
+    ],
+    [
+      12.5762,
+      -19.752
+    ],
+    [
+      -0.0018,
+      -21.1245
+    ],
+    [
+      -13.3324,
+      -19.6677
+    ]
+  ],
+  "fronts": [
+    {
+      "at": [
+        -4.0898,
+        0.4471
+      ],
+      "turn": 6.24
+    },
+    {
+      "at": [
+        4.0907,
+        0.4467
+      ],
+      "turn": -6.23
+    }
+  ],
+  "ride": [
+    [
+      5.7,
+      -17.392
+    ],
+    [
+      8.7,
+      -4.6
+    ]
+  ],
+  "well": [
+    [
+      -4.2,
+      -8.0
+    ],
+    [
+      3.2,
+      -4.0
+    ]
+  ]
+}

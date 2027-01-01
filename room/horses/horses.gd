@@ -7,6 +7,9 @@ extends Node3D
 ## A horse is fetched only when it is picked, or when a visitor comes near its pedestal.
 
 const Build := preload("res://kit/build.gd")
+const Batch := preload("res://shops/batch.gd")
+const Shell := preload("res://shops/gallery_shell.gd")
+const KIT := "res://parts/stables/"
 const M := "res://horses/models/"
 const HALF := 7.4                    # half the width of both rooms
 const HIGH := 3.9
@@ -48,57 +51,30 @@ var used: Array[String] = []         # the same addresses, the latest last
 var loading := 0
 var queue: Array[Dictionary] = []
 var begun := false
-var curtains: Array[MeshInstance3D] = []
+var kit: RefCounted                  # stands, pads and desks (parts/stables)
+var shell: RefCounted
+var hour := 12.0:
+	set(v): hour = v; if shell: shell.finishes.hour = v; kit.hour = v
 var here_now := false
 var plain: Font = preload("res://kit/fonts/Righteous-Regular.ttf")
 
-func inside(p: Vector3) -> bool: return absf(p.x) < HALF and p.z < 0.2 and p.z > END and p.y > -1.0 and p.y < HIGH + 0.2
+func inside(p: Vector3) -> bool: return absf(p.x) < HALF and p.z < 2.0 and p.z > END and p.y > -1.0 and p.y < HIGH + 0.2
 func mood() -> Dictionary: return {"sky": Color.html("1c2a24"), "ambient": Color.html("ffe9cc"), "energy": 0.62, "sun": 0.55, "fill": 0.32, "fog": Color.html("1c2a24"), "fog_density": 0.004}
 
-func _put(n: String, p: Vector3, turn := 0.0, on: Node3D = self) -> Node3D: var m := Build.piece(M + n + ".glb", TINT, Vector3(0.4, 0.4, 0.4)); m.position = p; m.rotation.y = turn; on.add_child(m); return m
+## Consoles, boards, pads and projectors are the new kit's; hay and saddles are the live room's own.
+func _put(n: String, p: Vector3, turn := 0.0, on: Node3D = self) -> Node3D: var m: Node3D = kit.piece(n) if n in ["console", "board", "holopad", "projector", "beam"] else Build.piece(M + n + ".glb", TINT, Vector3(0.4, 0.4, 0.4)); m.position = p; m.rotation.y = turn; on.add_child(m); return m
 func _on(m: Node3D, spot: String, l: Node3D, out := 0.006) -> void:
 	var at := m.find_child(spot, true, false) as Node3D; if at == null: return
 	l.transform = at.transform.orthonormalized(); l.translate_object_local(Vector3(0, 0, out)); m.add_child(l)
 
 func build(h: Node3D, d: Dictionary) -> void:
 	host = h; data = d; name = "Stables"; waiting = d.get("horses", []).filter(func(x: Dictionary) -> bool: return x.get("status", "") == "review"); waiting.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.turn > b.turn); set_meta("joins", Vector3(40, 40, 20))
-	_shell(); _ring(); _herd(); _pairs(); _desk()
+	_shell(); _ring(); _herd(); _pairs(); _desk(); kit.build(); hour = hour
 
 # ---------------------------------------------------------------- walls, floor, roof
 
-func _tiles(from: Vector3, to: Vector3, n: int, thick := 1.0) -> void:      # wall sections side by side; whoever walks along them has the wall on the left
-	var along := (to - from) / n; var w := along.length(); var turn := atan2(-along.z, along.x)
-	for i in n: var t := _put("wall_stable", from + along * (i + 0.5), turn); t.scale = Vector3(w / 2.0, (HIGH + 0.02) / HIGH, thick); t.position.y = -0.01      # a little into the floor and the ceiling, so that nothing lies in one plane with them
-
-func _floor(z0: float, z1: float) -> void:
-	var m := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(HALF * 2.0, z0 - z1); m.mesh = pm; m.position = Vector3(0, 0, (z0 + z1) * 0.5); var mat := ShaderMaterial.new(); mat.shader = preload("res://horses/shaders/planks.gdshader"); m.material_override = mat; add_child(m)
-
 func _shell() -> void:
-	var tint := {"main": TINT.main}
-	# the front wall around the two ways in: solid boxes, with wall sections on the side of the room
-	var x := -HALF
-	for d: float in DOORS + [INF]:
-		var to: float = minf(d - DOOR.x * 0.5, HALF); add_child(Build.box(Vector3((x + to) * 0.5, HIGH * 0.5, -WALL * 0.5), Vector3(to - x, HIGH, WALL), "main", tint)); Build.solid(self, Vector3((x + to) * 0.5, HIGH * 0.5, -WALL * 0.5 - 0.06), Vector3(to - x, HIGH, WALL + 0.12)); _tiles(Vector3(to, 0, -WALL), Vector3(x, 0, -WALL), 1 if to - x < 3.0 else 3)
-		if d < INF:
-			add_child(Build.box(Vector3(d, (HIGH + DOOR.y) * 0.5, -WALL * 0.5), Vector3(DOOR.x, HIGH - DOOR.y, WALL), "main", tint)); Build.solid(self, Vector3(d, (HIGH + DOOR.y) * 0.5, -WALL * 0.5), Vector3(DOOR.x, HIGH - DOOR.y, WALL)); add_child(Build.box(Vector3(d, DOOR.y + 0.07, -WALL - 0.03), Vector3(DOOR.x, 0.14, 0.06), "walnut", TINT)); add_child(Build.box(Vector3(d, HIGH - 0.06, -WALL - 0.035), Vector3(DOOR.x, 0.12, 0.07), "walnut", TINT))
-			# From deep in the second room the mall outside is only a speck, and a flickering one: a curtain hangs there then.
-			var q := MeshInstance3D.new(); var m := QuadMesh.new(); m.size = DOOR + Vector2(0.02, 0.02); q.mesh = m; q.position = Vector3(d, DOOR.y * 0.5, -WALL * 0.5); q.rotation.y = PI; q.material_override = Build.mat("glow_far", {"glow_far": "16241d"}); q.visible = false; add_child(q); curtains.append(q)
-		x = d + DOOR.x * 0.5
-	for s: float in [-1.0, 1.0]:
-		for r: Array in [[-WALL + 0.05, SPLIT - 0.05, 5], [BACK + 0.05, END - 0.01, 12]]: _tiles(Vector3(s * HALF, 0, r[1] if s > 0 else r[0]), Vector3(s * HALF, 0, r[0] if s > 0 else r[1]), r[2])
-		Build.solid(self, Vector3(s * (HALF + 0.1), HIGH * 0.5, END * 0.5), Vector3(0.5, HIGH, -END))
-		# beside the archway
-		add_child(Build.box(Vector3(s * (5.3 + HALF) * 0.5, HIGH * 0.5, (SPLIT + BACK) * 0.5), Vector3(HALF - 5.3, HIGH, SPLIT - BACK - 0.04), "main", tint)); Build.solid(self, Vector3(s * (2.6 + HALF) * 0.5, HIGH * 0.5, (SPLIT + BACK) * 0.5), Vector3(HALF - 2.6, HIGH, SPLIT - BACK + 0.24))
-		_tiles(Vector3(minf(s * 5.3, s * HALF), 0, SPLIT), Vector3(maxf(s * 5.3, s * HALF), 0, SPLIT), 1); _tiles(Vector3(maxf(s * 5.3, s * HALF), 0, BACK), Vector3(minf(s * 5.3, s * HALF), 0, BACK), 1)
-	var arch := _put("archway", Vector3(0, 0, (SPLIT + BACK) * 0.5)); _on(arch, "sign", Build.label("The Collection", plain, 3.2, 0.24, Color.html("ffe2a8"), 1.1)); _on(arch, "sign_back", Build.label("The Holopads", plain, 3.2, 0.24, Color.html("ffe2a8"), 1.1)); Build.solid(self, Vector3(0, 3.45, (SPLIT + BACK) * 0.5), Vector3(5.2, 0.9, 0.4))
-	# seen from as far away as the mall outside, so its planks and posts stand out twice as much
-	_tiles(Vector3(-HALF, 0, END), Vector3(HALF, 0, END), 7, 2.2); Build.solid(self, Vector3(0, HIGH * 0.5, END + 0.08), Vector3(HALF * 2.0 + 1.0, HIGH, 0.5))
-	_floor(0.0, (SPLIT + BACK) * 0.5); _floor((SPLIT + BACK) * 0.5, END); Build.solid(self, Vector3(0, -0.25, END * 0.5), Vector3(HALF * 2.0 + 1.0, 0.5, -END + 0.4)); Build.solid(self, Vector3(0, HIGH + 0.1, END * 0.5), Vector3(HALF * 2.0 + 1.0, 0.2, -END))
-	var c := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(HALF * 2.0, -END); c.mesh = pm; c.position = Vector3(0, HIGH, END * 0.5); c.rotation.x = PI; c.material_override = Build.mat("ceil", {"ceil": "8f7f63"}); add_child(c)
-	for z: float in [-WALL - 3.92, -WALL - 7.84, BACK - 4.0, BACK - 8.0, BACK - 12.0, BACK - 16.0, BACK - 20.0]: _put("truss", Vector3(0, HIGH, z))
-	for x_: float in [-3.95, 0.0, 3.95]:
-		for z: float in [BACK - 2.0, BACK - 6.0, BACK - 10.0, BACK - 14.0, BACK - 18.0, BACK - 22.0]: _put("ceiling_lamp", Vector3(x_, HIGH, z))
-	for l: Vector2 in [Vector2(-5.4, -2.1), Vector2(0, -2.1), Vector2(5.4, -2.1), Vector2(-5.4, -9.1), Vector2(5.4, -9.1)]: _put("lantern", Vector3(l.x, HIGH, l.y))
+	kit = load(KIT + "display.gd").new(); kit.bind(self); var inner := Node3D.new(); add_child(inner); inner.transform = Transform3D(Basis.IDENTITY, Vector3(0, 0, 2)); shell = Shell.new(); shell.stables(host.hall, inner); Batch.forget()
 	for l: Array in [[Vector3(0, 2.9, -2.2), "ffd9a0", 1.1, 7.0], [Vector3(-PADS.x, 2.7, PADS.y + 1.4), "d9f4ff", 0.75, 5.5], [Vector3(PADS.x, 2.7, PADS.y + 1.4), "d9f4ff", 0.75, 5.5], [Vector3(0, 2.9, -14.0), "ffd9a0", 1.4, 9.0], [Vector3(0, 2.9, -22.0), "ffd9a0", 1.4, 9.0], [Vector3(0, 2.9, -30.0), "ffd9a0", 1.4, 9.0]]:
 		var o := OmniLight3D.new(); o.position = l[0]; o.light_color = Color.html(l[1]); o.light_energy = l[2]; o.omni_range = l[3]; o.light_specular = 0.2; add_child(o)
 
@@ -108,7 +84,7 @@ func _ring() -> void:
 	for i in 2:
 		var s := -1.0 if i == 0 else 1.0; var p := Pad.new(); pads.append(p); var at := Vector3(s * PADS.x, 0, PADS.y)
 		p.node = _put("holopad", at); Build.post(self, at, 1.12, 2.6); Build.shade(self, at, Vector2(2.5, 2.5), 0.5); _put("projector", Vector3(at.x, HIGH, at.z))
-		p.beam = MeshInstance3D.new(); var cone := CylinderMesh.new(); cone.top_radius = 0.66; cone.bottom_radius = 0.76; cone.height = HIGH - 0.56 - 0.25; cone.cap_top = false; cone.cap_bottom = false; cone.radial_segments = 40; cone.rings = 1; p.beam.mesh = cone; p.beam.position.y = 0.25 + cone.height * 0.5; var bm := ShaderMaterial.new(); bm.shader = preload("res://horses/shaders/beam.gdshader"); p.beam.material_override = bm; p.node.add_child(p.beam)
+		p.beam = kit.piece("beam"); p.node.add_child(p.beam)
 		p.spin = Node3D.new(); Build.moves(p.spin); p.spin.position.y = FLOAT; p.node.add_child(p.spin); p.shape = MeshInstance3D.new(); p.mat = ShaderMaterial.new(); p.mat.shader = preload("res://horses/shaders/hologram.gdshader"); p.shape.material_override = p.mat; p.paint = ShaderMaterial.new(); p.paint.shader = preload("res://horses/shaders/horse.gdshader"); p.spin.add_child(p.shape)
 		p.wait = Build.label("Pick a horse", plain, 1.1, 0.16, Color.html("8fe9ff"), 1.2); p.wait.position.y = 1.3; p.wait.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y; p.node.add_child(p.wait)
 		p.target = {"id": "pad:%d" % i, "node": p.node, "at": Vector3(0, 1.1, 0), "reach": 4.6, "title": "Holopad", "text": "Pick a horse at the stand in front of it.", "verb": "", "act": _bigger.bind(p)}; host.add_target(p.target)
@@ -223,9 +199,10 @@ func _herd() -> void:
 	if centre: list.erase(centre)
 	var spots: Array[Vector3] = []; for i in list.size(): spots.append(Vector3(COLS[i % COLS.size()], 0, ROW.x - floorf(i / float(COLS.size())) * ROW.y))
 	if centre: list.append(centre); spots.append(Vector3(0, 0, ROW.x - ceilf((list.size() - 1) / float(COLS.size())) * ROW.y - 0.3))
-	var kinds := {"approved": [], "review": [], "": []}; var all: Array[Transform3D] = []; var count := {"approved": 0, "review": 0, "": 0}; var held: Array[Transform3D] = []
+	var kinds := {"approved": [], "review": [], "": []}; var all: Array[Transform3D] = []; var count := {"approved": 0, "review": 0, "": 0}
 	for i in list.size():
 		var s := Stand.new(); s.horse = list[i]; s.node = Node3D.new(); s.node.position = spots[i]; add_child(s.node); stands.append(s); var done: bool = s.horse.get("model") != null; var how := str(s.horse.get("status", "")); var t := Transform3D(Basis.IDENTITY, spots[i]); all.append(t); kinds[how].append(t); count[how] += 1
+		kit.stand(t, how, s.horse.get("card") != null)
 		Build.solid(self, spots[i] + Vector3(0, 0.8 if done else 0.475, 0), Vector3(0.8, 1.6 if done else 0.95, 0.64))
 		for side: Array in [[0.0, 1.0], [PI, -1.0]]:
 			var l := Build.label(str(s.horse.name), plain, 0.56, 0.088 if not done else 0.078, Color.html("ffe2a8" if done else "cdbf9f"), 1.1 if done else 1.0); l.position = Vector3(0, 0.72 if not done else 0.742, _plate_z * side[1]); l.rotation.y = side[0]; l.visibility_range_end = 11.0; s.node.add_child(l)
@@ -233,10 +210,6 @@ func _herd() -> void:
 		s.target = {"id": "stand:" + str(s.horse.name), "node": s.node, "at": Vector3(0, 1.05, 0), "reach": 2.3, "aim": 0.8, "title": str(s.horse.name), "text": _about(s), "verb": "look closely" if done else ""}
 		if done: s.target["act"] = func() -> void: if host.js: host.js.horse(str(s.horse.name))
 		host.add_target(s.target)
-		if s.horse.get("card"): held.append(t)
-	_many(_holder(), held)
-	for how: String in kinds: _many(_pedestal(how), kinds[how])
-	var sh := Node3D.new(); Build.shade(sh, Vector3.ZERO, Vector2(0.95, 0.8), 0.5); var one := sh.get_child(0) as MeshInstance3D; var m := one.mesh.duplicate() as Mesh; m.surface_set_material(0, one.material_override); _many(m, all.map(func(t: Transform3D) -> Transform3D: return t.translated(Vector3(0, 0.01, 0)))); sh.free()
 	var c := _put("console", Vector3(0, 0, BACK - 1.7)); Build.solid(self, c.position + Vector3(0, 0.55, 0), Vector3(0.72, 1.1, 0.42)); Build.shade(self, c.position, Vector2(0.7, 0.6), 0.5); _on(c, "face", Build.label("FIND A HORSE", plain, 0.5, 0.1, Color.html("ffd9a0"), 1.2))
 	host.add_target({"id": "find", "node": c, "at": Vector3(0, 1.32, 0.1), "reach": 2.4, "title": "The collection", "text": "%d horses. %d signed off, %d in review." % [list.size(), count.approved, count.review], "verb": "find a horse", "act": func() -> void:
 		if host.js: host.js.choose("Find a horse", JSON.stringify([["review", "In review, on blue"], ["approved", "Signed off, on gold"], ["", "Not made yet"]].map(func(g: Array) -> Array: return stands.filter(func(s: Stand) -> bool: return str(s.horse.get("status", "")) == g[0]).map(_row.bind(g[1]))).reduce(func(a: Array, b: Array) -> Array: return a + b, [])))})
@@ -244,27 +217,6 @@ func _herd() -> void:
 func _about(s: Stand) -> String:
 	var text := "%s. %s." % [s.horse.kind, s.horse.coat]; if s.horse.get("model") == null: return text + "\nNot made yet."
 	var mine := str(host.js.horseSays(str(s.horse.name))) if host.js and host.js.horseSays != null else ""; return text + "\n" + ("Round %d, signed off." if s.horse.status == "approved" else "Round %d, in review.") % int(s.horse.round) + (" " + mine if mine != "" else "")
-
-## The same pedestal for all of them, in the colours of what became of the horse: shiny gold, blue, or dim while there is none.
-func _pedestal(how: String) -> Mesh:
-	var tint := TINT.duplicate()
-	match how:
-		"approved": tint.merge({"walnut": "e0a92e", "cream": "f3cd62", "brass": "fff0b0", "dark": "6d4a10", "glow_a": "fff0c0"}, true)
-		"review": tint.merge({"walnut": "2459b3", "cream": "3f7fe0", "brass": "a9c9f5", "dark": "10264d", "glow_a": "9cc8ff"}, true)
-		_: tint.merge({"glow_a": "6b5a40", "cream": "5f6a5c"}, true)
-	var m := Build.mesh_of(M + "pedestal.glb", tint)
-	if how == "approved":
-		for i in m.get_surface_count():
-			var s := m.surface_get_material(i) as StandardMaterial3D
-			if s and s.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED: var g := s.duplicate() as StandardMaterial3D; g.metallic = 0.45; g.roughness = 0.2; g.metallic_specular = 1.0; g.emission_enabled = true; g.emission = g.albedo_color; g.emission_energy_multiplier = 0.16; m.surface_set_material(i, g)
-	return m
-
-## What holds a card beside a pedestal: a thin post and a board. The picture comes when someone is near.
-func _holder() -> Mesh:
-	var a := ArrayMesh.new()
-	for part: Array in [[Vector3(0.022, CARD_AT.y - CARD.y * 0.5, 0.022), Vector3(CARD_AT.x, (CARD_AT.y - CARD.y * 0.5) * 0.5, CARD_AT.z), "brass"], [Vector3(0.2, 0.02, 0.2), Vector3(CARD_AT.x, 0.01, CARD_AT.z), "brass"], [Vector3(CARD.x + 0.03, CARD.y + 0.03, 0.016), CARD_AT, "walnut"]]:
-		var b := BoxMesh.new(); b.size = part[0]; var st := SurfaceTool.new(); st.append_from(b, 0, Transform3D(Basis.IDENTITY, part[1])); st.set_material(Build.mat(part[2], TINT)); st.commit(a)
-	return a
 
 func _url(file: String) -> String: return host.js.absolute(str(data.get("base", "../horses/")) + file)
 func _print(t: Texture2D) -> Material: var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_texture = t; m.albedo_color = Color(0.92, 0.9, 0.86); m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC; return m
@@ -283,11 +235,6 @@ func _desk() -> void:
 
 const _plate_z := 0.303
 func _row(s: Stand, group: String) -> Dictionary: return {"id": "horse|" + str(s.horse.name), "title": str(s.horse.name), "sub": "%s. %s" % [s.horse.kind, s.horse.coat], "group": group}
-
-func _many(mesh: Mesh, at: Array) -> void:
-	if at.is_empty(): return
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = mesh; mm.instance_count = at.size(); for i in at.size(): mm.set_instance_transform(i, at[i])
-	var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.set_meta("at", func(i: int) -> Transform3D: return at[i]); add_child(n)
 
 # ---------------------------------------------------------------- fetching
 
@@ -328,9 +275,8 @@ func place(s: Stand, m: Mesh) -> void:
 # ---------------------------------------------------------------- while walking
 
 func watch(p: Vector3, is_here: bool) -> void:
-	visible = p.z < 8.0 and absf(p.x) < 16.0 and absf(p.y) < 3.0; here_now = is_here
+	visible = is_here or p.z > 1.5 and absf(p.y) < 9.0; here_now = is_here
 	if not visible: return
-	for c in curtains: c.visible = p.z < BACK - 3.0
 	if is_here and not begun:
 		begun = true
 		if waiting.size() > 1: _show(pads[0], waiting[0].model); _show(pads[1], waiting[1].model)

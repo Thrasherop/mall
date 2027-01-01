@@ -10,10 +10,12 @@
 // ?in=<shop id> starts inside a shop that is a room of the mall: arcade.thrasherop.dev leads to ?in=arcade.
 const q = new URLSearchParams(location.search), ok = (v) => /^[a-z0-9-]{1,41}$/.test(v ?? ''), from = q.get('from'), inside = q.get('in');
 const at = ok(inside) ? '#in=' + inside : ok(from) ? '#at=' + from : '';
+// ?hour=, ?floors= and ?at= are for the room itself, see room/shell.html.
+const kept = ['hour', 'floors', 'at'].filter((k) => /^[a-z0-9.-]{1,20}$/.test(q.get(k) ?? '')), keep = kept.length ? '?' + kept.map((k) => `${k}=${q.get(k)}`).join('&') : '';
 const want = localStorage.getItem('mall:view');
 const small = matchMedia('(pointer:coarse)').matches || innerWidth < 800;
 const weak = (navigator.deviceMemory && navigator.deviceMemory < 4) || navigator.connection?.saveData || matchMedia('(prefers-reduced-motion:reduce)').matches;
-location.replace(((want ? want === 'room' : !small && !weak) ? 'room/' : 'list/') + at);
+location.replace(((want ? want === 'room' : !small && !weak) ? 'room/' + keep : 'list/') + at);
 </script>
 <noscript><meta http-equiv="refresh" content="0;url=list/"></noscript>
 </head>

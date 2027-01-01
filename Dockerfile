@@ -25,7 +25,7 @@ RUN set -eux; base="https://github.com/godotengine/godot/releases/download/${GOD
 WORKDIR /src
 COPY room ./room
 COPY --from=kit /src/room/kit ./room/kit
-COPY tools/build-room.sh ./tools/
+COPY tools/build-room.sh tools/presets.mjs tools/pictures.mjs ./tools/
 RUN sh tools/build-room.sh
 
 FROM ${ARCADE} AS arcade
@@ -38,11 +38,12 @@ COPY --from=kit /src/room/kit ./room/kit
 COPY --from=room /src/room/build ./room/build
 # The games: the finished site out of the arcade's own image. Give another one with --build-arg ARCADE=...
 COPY --from=arcade /srv /arcade
-RUN node tools/build.mjs --no-local --arcade /arcade
+# Over it the arcade's room in this building, and the newer cabinets.
+RUN node tools/new-arcade.mjs /arcade && node tools/build.mjs --no-local --arcade /arcade
 
 FROM caddy:2-alpine
 COPY Caddyfile /etc/caddy/Caddyfile
 COPY --from=site /src/dist /srv
-COPY --from=arcade /srv /srv-arcade
+COPY --from=site /arcade /srv-arcade
 EXPOSE 80
 HEALTHCHECK CMD wget -qO- http://127.0.0.1/healthz || exit 1

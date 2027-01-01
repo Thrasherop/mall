@@ -1,0 +1,1307 @@
+[
+  {
+    "order": 1,
+    "key": "pic:aldrin",
+    "room": "Space photos",
+    "center": [
+      -4.4128101,
+      1.62,
+      -3.6554497
+    ],
+    "normal": [
+      0.9906757,
+      0.0,
+      -0.1362415
+    ],
+    "yaw_degrees": 97.8304154,
+    "size": [
+      1.2473409,
+      1.4029845
+    ],
+    "label_center": [
+      -4.5813933,
+      1.47,
+      -4.8078979
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 2,
+    "key": "pic:earthrise",
+    "room": "Space photos",
+    "center": [
+      -4.8803911,
+      1.62,
+      -7.0554497
+    ],
+    "normal": [
+      0.9906757,
+      0.0,
+      -0.1362415
+    ],
+    "yaw_degrees": 97.8304154,
+    "size": [
+      1.3214969,
+      1.3242558
+    ],
+    "label_center": [
+      -5.0540258,
+      1.47,
+      -8.2446302
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 3,
+    "key": "pic:blue-marble",
+    "room": "Space photos",
+    "center": [
+      -5.347972,
+      1.62,
+      -10.4554497
+    ],
+    "normal": [
+      0.9906757,
+      0.0,
+      -0.1362415
+    ],
+    "yaw_degrees": 97.8304154,
+    "size": [
+      1.3228757,
+      1.3228757
+    ],
+    "label_center": [
+      -5.5217007,
+      1.47,
+      -11.6453131
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 4,
+    "key": "pic:pale-blue-dot",
+    "room": "Space photos",
+    "center": [
+      -5.815553,
+      1.62,
+      -13.8554497
+    ],
+    "normal": [
+      0.9906757,
+      0.0,
+      -0.1362415
+    ],
+    "yaw_degrees": 97.8304154,
+    "size": [
+      1.3298199,
+      1.3159676
+    ],
+    "label_center": [
+      -5.9897547,
+      1.47,
+      -15.0487529
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 5,
+    "key": "pic:jupiter",
+    "room": "Space photos",
+    "center": [
+      -6.2831339,
+      1.62,
+      -17.2554497
+    ],
+    "normal": [
+      0.9906757,
+      0.0,
+      -0.1362415
+    ],
+    "yaw_degrees": 97.8304154,
+    "size": [
+      1.4392764,
+      1.2158887
+    ],
+    "label_center": [
+      -6.4647919,
+      1.47,
+      -18.5029708
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 6,
+    "key": "pic:saturn-eclipse",
+    "room": "Space photos",
+    "center": [
+      7.4014022,
+      1.62,
+      -17.2579362
+    ],
+    "normal": [
+      -0.9801203,
+      0.0,
+      -0.1984043
+    ],
+    "yaw_degrees": -101.4436649,
+    "size": [
+      2.0493902,
+      0.8539126
+    ],
+    "label_center": [
+      7.1005627,
+      1.47,
+      -15.7213827
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 7,
+    "key": "pic:pillars",
+    "room": "Space photos",
+    "center": [
+      6.6119308,
+      1.62,
+      -13.3579362
+    ],
+    "normal": [
+      -0.9801203,
+      0.0,
+      -0.1984043
+    ],
+    "yaw_degrees": -101.4436649,
+    "size": [
+      1.2953744,
+      1.3509608
+    ],
+    "label_center": [
+      6.3858913,
+      1.47,
+      -12.1908957
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 8,
+    "key": "pic:webb-deep-field",
+    "room": "Space photos",
+    "center": [
+      5.8224593,
+      1.62,
+      -9.4579362
+    ],
+    "normal": [
+      -0.9801203,
+      0.0,
+      -0.1984043
+    ],
+    "yaw_degrees": -101.4436649,
+    "size": [
+      1.3097193,
+      1.3361642
+    ],
+    "label_center": [
+      5.5949968,
+      1.47,
+      -8.2838659
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 9,
+    "key": "pic:cosmic-cliffs",
+    "room": "Space photos",
+    "center": [
+      5.0329879,
+      1.62,
+      -5.5579362
+    ],
+    "normal": [
+      -0.9801203,
+      0.0,
+      -0.1984043
+    ],
+    "yaw_degrees": -101.4436649,
+    "size": [
+      1.73827,
+      1.0067481
+    ],
+    "label_center": [
+      4.7630122,
+      1.47,
+      -4.1738502
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 10,
+    "key": "pic:trouvelot-eclipse",
+    "room": "Old sky and maps",
+    "center": [
+      7.9675,
+      1.62,
+      -22.04
+    ],
+    "normal": [
+      -0.0,
+      -0.0,
+      -1.0
+    ],
+    "yaw_degrees": -180.0,
+    "size": [
+      1.4991636,
+      1.1673175
+    ],
+    "label_center": [
+      6.6769182,
+      1.47,
+      -22.03
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 11,
+    "key": "pic:trouvelot-saturn",
+    "room": "Old sky and maps",
+    "center": [
+      11.11,
+      1.62,
+      -23.9300696
+    ],
+    "normal": [
+      -1.0,
+      -0.0,
+      -0.0
+    ],
+    "yaw_degrees": -90.0,
+    "size": [
+      1.4956662,
+      1.1700472
+    ],
+    "label_center": [
+      11.12,
+      1.47,
+      -22.6412365
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 12,
+    "key": "pic:flammarion",
+    "room": "Old sky and maps",
+    "center": [
+      11.11,
+      1.62,
+      -26.6089513
+    ],
+    "normal": [
+      -1.0,
+      -0.0,
+      -0.0
+    ],
+    "yaw_degrees": -90.0,
+    "size": [
+      1.3876244,
+      1.2611482
+    ],
+    "label_center": [
+      11.12,
+      1.47,
+      -25.3741391
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 13,
+    "key": "pic:blaeu-map",
+    "room": "Old sky and maps",
+    "center": [
+      7.0825,
+      1.62,
+      -27.56
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "yaw_degrees": 0.0,
+    "size": [
+      1.5259365,
+      1.1468367
+    ],
+    "label_center": [
+      8.3864683,
+      1.47,
+      -27.57
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 14,
+    "key": "pic:computer-bug",
+    "room": "Computers",
+    "center": [
+      7.9675,
+      1.62,
+      -27.94
+    ],
+    "normal": [
+      -0.0,
+      -0.0,
+      -1.0
+    ],
+    "yaw_degrees": -180.0,
+    "size": [
+      1.4872732,
+      1.17665
+    ],
+    "label_center": [
+      6.6828634,
+      1.47,
+      -27.93
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 15,
+    "key": "pic:difference-engine",
+    "room": "Computers",
+    "center": [
+      11.11,
+      1.62,
+      -31.1425
+    ],
+    "normal": [
+      -1.0,
+      -0.0,
+      -0.0
+    ],
+    "yaw_degrees": -90.0,
+    "size": [
+      0.770369,
+      1.1033673
+    ],
+    "label_center": [
+      11.12,
+      1.47,
+      -30.2163155
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 16,
+    "key": "pic:starry-night",
+    "room": "Art and film",
+    "center": [
+      6.3081018,
+      1.62,
+      -33.84
+    ],
+    "normal": [
+      -0.0,
+      -0.0,
+      -1.0
+    ],
+    "yaw_degrees": -180.0,
+    "size": [
+      1.4867839,
+      1.1770372
+    ],
+    "label_center": [
+      5.0237099,
+      1.47,
+      -33.83
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 17,
+    "key": "pic:great-wave",
+    "room": "Art and film",
+    "center": [
+      9.5707469,
+      1.62,
+      -33.84
+    ],
+    "normal": [
+      -0.0,
+      -0.0,
+      -1.0
+    ],
+    "yaw_degrees": -180.0,
+    "size": [
+      1.5990865,
+      1.0943748
+    ],
+    "label_center": [
+      8.2302036,
+      1.47,
+      -33.83
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 18,
+    "key": "pic:astronomer",
+    "room": "Art and film",
+    "center": [
+      11.11,
+      1.62,
+      -37.0425
+    ],
+    "normal": [
+      -1.0,
+      -0.0,
+      -0.0
+    ],
+    "yaw_degrees": -90.0,
+    "size": [
+      1.2411143,
+      1.4100233
+    ],
+    "label_center": [
+      11.12,
+      1.47,
+      -35.8809429
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 19,
+    "key": "pic:sea-of-fog",
+    "room": "Art and film",
+    "center": [
+      8.7783814,
+      1.62,
+      -39.36
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "yaw_degrees": 0.0,
+    "size": [
+      1.1680981,
+      1.4981619
+    ],
+    "label_center": [
+      9.9034305,
+      1.47,
+      -39.37
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 20,
+    "key": "pic:trip-to-the-moon",
+    "room": "Art and film",
+    "center": [
+      5.5771662,
+      1.62,
+      -39.36
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "yaw_degrees": 0.0,
+    "size": [
+      1.5491933,
+      1.1296201
+    ],
+    "label_center": [
+      6.8927629,
+      1.47,
+      -39.37
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 21,
+    "key": "show:dream-worlds:02",
+    "room": "exhibit",
+    "center": [
+      -4.8167324,
+      1.62,
+      -22.04
+    ],
+    "normal": [
+      -0.0,
+      -0.0,
+      -1.0
+    ],
+    "yaw_degrees": -180.0,
+    "size": [
+      1.4790199,
+      1.183216
+    ],
+    "label_center": [
+      -6.0722424,
+      1.47,
+      -22.03
+    ],
+    "label_size": [
+      0.78,
+      0.56
+    ]
+  },
+  {
+    "order": 22,
+    "key": "show:dream-worlds:03",
+    "room": "exhibit",
+    "center": [
+      -7.2340724,
+      1.62,
+      -22.04
+    ],
+    "normal": [
+      -0.0,
+      -0.0,
+      -1.0
+    ],
+    "yaw_degrees": -180.0,
+    "size": [
+      1.1712151,
+      1.4941747
+    ],
+    "label_center": [
+      -8.33568,
+      1.47,
+      -22.03
+    ],
+    "label_size": [
+      0.78,
+      0.56
+    ]
+  },
+  {
+    "order": 23,
+    "key": "show:dream-worlds:04",
+    "room": "exhibit",
+    "center": [
+      -9.49984,
+      1.62,
+      -22.04
+    ],
+    "normal": [
+      -0.0,
+      -0.0,
+      -1.0
+    ],
+    "yaw_degrees": -180.0,
+    "size": [
+      1.1758751,
+      1.4882533
+    ],
+    "label_center": [
+      -10.6037775,
+      1.47,
+      -22.03
+    ],
+    "label_size": [
+      0.78,
+      0.56
+    ]
+  },
+  {
+    "order": 24,
+    "key": "show:dream-worlds:05",
+    "room": "exhibit",
+    "center": [
+      -11.11,
+      1.62,
+      -23.670063
+    ],
+    "normal": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "yaw_degrees": 90.0,
+    "size": [
+      1.1789716,
+      1.4843445
+    ],
+    "label_center": [
+      -11.12,
+      1.47,
+      -24.7755488
+    ],
+    "label_size": [
+      0.78,
+      0.56
+    ]
+  },
+  {
+    "order": 25,
+    "key": "show:dream-worlds:06",
+    "room": "exhibit",
+    "center": [
+      -11.11,
+      1.62,
+      -26.8407336
+    ],
+    "normal": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "yaw_degrees": 90.0,
+    "size": [
+      1.1712151,
+      1.4941747
+    ],
+    "label_center": [
+      -11.12,
+      1.47,
+      -27.9423412
+    ],
+    "label_size": [
+      0.78,
+      0.56
+    ]
+  },
+  {
+    "order": 26,
+    "key": "show:dream-worlds:07",
+    "room": "exhibit",
+    "center": [
+      -11.11,
+      1.62,
+      -29.8261502
+    ],
+    "normal": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "yaw_degrees": 90.0,
+    "size": [
+      0.8084635,
+      1.75
+    ],
+    "label_center": [
+      -11.12,
+      1.47,
+      -30.746382
+    ],
+    "label_size": [
+      0.78,
+      0.56
+    ]
+  },
+  {
+    "order": 27,
+    "key": "show:dream-worlds:08",
+    "room": "exhibit",
+    "center": [
+      -11.11,
+      1.62,
+      -32.630191
+    ],
+    "normal": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "yaw_degrees": 90.0,
+    "size": [
+      0.8084635,
+      1.75
+    ],
+    "label_center": [
+      -11.12,
+      1.47,
+      -33.5504227
+    ],
+    "label_size": [
+      0.78,
+      0.56
+    ]
+  },
+  {
+    "order": 28,
+    "key": "show:dream-worlds:09",
+    "room": "exhibit",
+    "center": [
+      -10.291044,
+      1.62,
+      -34.96
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "yaw_degrees": 0.0,
+    "size": [
+      0.9278646,
+      1.75
+    ],
+    "label_center": [
+      -9.3111117,
+      1.47,
+      -34.97
+    ],
+    "label_size": [
+      0.78,
+      0.56
+    ]
+  },
+  {
+    "order": 29,
+    "key": "show:dream-worlds:10",
+    "room": "exhibit",
+    "center": [
+      -8.0918927,
+      1.62,
+      -34.96
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "yaw_degrees": 0.0,
+    "size": [
+      0.8503906,
+      1.75
+    ],
+    "label_center": [
+      -7.1506974,
+      1.47,
+      -34.97
+    ],
+    "label_size": [
+      0.78,
+      0.56
+    ]
+  },
+  {
+    "order": 30,
+    "key": "show:dream-worlds:11",
+    "room": "exhibit",
+    "center": [
+      -5.7683487,
+      1.62,
+      -34.96
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "yaw_degrees": 0.0,
+    "size": [
+      1.17665,
+      1.4872732
+    ],
+    "label_center": [
+      -4.6640237,
+      1.47,
+      -34.97
+    ],
+    "label_size": [
+      0.78,
+      0.56
+    ]
+  },
+  {
+    "order": 31,
+    "key": "reserve-01",
+    "room": "future",
+    "center": [
+      -3.56,
+      1.62,
+      -22.2075
+    ],
+    "normal": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "yaw_degrees": 90.0,
+    "size": [
+      1.43,
+      1.2
+    ],
+    "label_center": [
+      -3.57,
+      1.47,
+      -23.4635
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 32,
+    "key": "reserve-02",
+    "room": "future",
+    "center": [
+      -3.56,
+      1.62,
+      -25.1675
+    ],
+    "normal": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "yaw_degrees": 90.0,
+    "size": [
+      1.43,
+      1.2
+    ],
+    "label_center": [
+      -3.57,
+      1.47,
+      -26.4235
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 33,
+    "key": "reserve-03",
+    "room": "future",
+    "center": [
+      -3.56,
+      1.62,
+      -30.8675
+    ],
+    "normal": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "yaw_degrees": 90.0,
+    "size": [
+      1.43,
+      1.2
+    ],
+    "label_center": [
+      -3.57,
+      1.47,
+      -32.1235
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 34,
+    "key": "reserve-04",
+    "room": "future",
+    "center": [
+      -3.56,
+      1.62,
+      -33.4975
+    ],
+    "normal": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "yaw_degrees": 90.0,
+    "size": [
+      1.43,
+      1.2
+    ],
+    "label_center": [
+      -3.57,
+      1.47,
+      -34.7535
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 35,
+    "key": "reserve-05",
+    "room": "future",
+    "center": [
+      -3.56,
+      1.62,
+      -36.1275
+    ],
+    "normal": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "yaw_degrees": 90.0,
+    "size": [
+      1.43,
+      1.2
+    ],
+    "label_center": [
+      -3.57,
+      1.47,
+      -37.3835
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 36,
+    "key": "reserve-06",
+    "room": "future",
+    "center": [
+      -3.56,
+      1.62,
+      -38.7575
+    ],
+    "normal": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "yaw_degrees": 90.0,
+    "size": [
+      1.43,
+      1.2
+    ],
+    "label_center": [
+      -3.57,
+      1.47,
+      -40.0135
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 37,
+    "key": "reserve-07",
+    "room": "future",
+    "center": [
+      3.56,
+      1.62,
+      -22.6625
+    ],
+    "normal": [
+      -1.0,
+      -0.0,
+      -0.0
+    ],
+    "yaw_degrees": -90.0,
+    "size": [
+      1.16,
+      1.2
+    ],
+    "label_center": [
+      3.57,
+      1.47,
+      -21.5415
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 38,
+    "key": "reserve-08",
+    "room": "future",
+    "center": [
+      3.56,
+      1.62,
+      -28.1925
+    ],
+    "normal": [
+      -1.0,
+      -0.0,
+      -0.0
+    ],
+    "yaw_degrees": -90.0,
+    "size": [
+      1.43,
+      1.2
+    ],
+    "label_center": [
+      3.57,
+      1.47,
+      -26.9365
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 39,
+    "key": "reserve-09",
+    "room": "future",
+    "center": [
+      3.56,
+      1.62,
+      -34.0925
+    ],
+    "normal": [
+      -1.0,
+      -0.0,
+      -0.0
+    ],
+    "yaw_degrees": -90.0,
+    "size": [
+      1.43,
+      1.2
+    ],
+    "label_center": [
+      3.57,
+      1.47,
+      -32.8365
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 40,
+    "key": "reserve-10",
+    "room": "future",
+    "center": [
+      3.56,
+      1.62,
+      -39.7825
+    ],
+    "normal": [
+      -1.0,
+      -0.0,
+      -0.0
+    ],
+    "yaw_degrees": -90.0,
+    "size": [
+      1.43,
+      1.2
+    ],
+    "label_center": [
+      3.57,
+      1.47,
+      -38.5265
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 41,
+    "key": "reserve-11",
+    "room": "future",
+    "center": [
+      -2.8825,
+      1.62,
+      -40.66
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "yaw_degrees": 0.0,
+    "size": [
+      1.16,
+      1.2
+    ],
+    "label_center": [
+      -1.7615,
+      1.47,
+      -40.67
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 42,
+    "key": "reserve-12",
+    "room": "future",
+    "center": [
+      1.9975,
+      1.62,
+      -40.66
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "yaw_degrees": 0.0,
+    "size": [
+      1.16,
+      1.2
+    ],
+    "label_center": [
+      3.1185,
+      1.47,
+      -40.67
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 43,
+    "key": "reserve-13",
+    "room": "future",
+    "center": [
+      7.0825,
+      1.62,
+      -33.46
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "yaw_degrees": 0.0,
+    "size": [
+      1.43,
+      1.2
+    ],
+    "label_center": [
+      8.3385,
+      1.47,
+      -33.47
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 44,
+    "key": "reserve-14",
+    "room": "future",
+    "center": [
+      -5.6225,
+      1.62,
+      -20.66
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "yaw_degrees": 0.0,
+    "size": [
+      1.43,
+      1.2
+    ],
+    "label_center": [
+      -4.3665,
+      1.47,
+      -20.67
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  },
+  {
+    "order": 45,
+    "key": "reserve-15",
+    "room": "future",
+    "center": [
+      4.7375,
+      1.62,
+      -20.66
+    ],
+    "normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "yaw_degrees": 0.0,
+    "size": [
+      1.43,
+      1.2
+    ],
+    "label_center": [
+      5.9935,
+      1.47,
+      -20.67
+    ],
+    "label_size": [
+      0.78,
+      0.41
+    ]
+  }
+]

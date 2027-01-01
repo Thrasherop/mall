@@ -59,9 +59,10 @@ if (room) {
 } else console.log('  note: room/build is missing, so only the plain menu is included (run tools/build-room.sh)');
 fs.writeFileSync(D('mall.json'), JSON.stringify({ title: data.title, room, shops, empty, music: fs.existsSync(R('site/shared/mall-music.json')) ? json(R('site/shared/mall-music.json')) : null }));
 
-fs.writeFileSync(D('floor.json'), JSON.stringify(floorPlan(shops, empty, ARCADE && json(path.join(ARCADE, 'catalog.json')).layout)));      // for the shared service
+const layout = json(R('layout.json')); fs.writeFileSync(D('layout.json'), JSON.stringify(layout)); if (room) for (const f of ['early.js', 'shaders.json']) if (fs.existsSync(R('tools', f))) fs.copyFileSync(R('tools', f), D('room', f));
+fs.writeFileSync(D('floor.json'), JSON.stringify(floorPlan(layout, 3)));      // for the shared service
 
-fs.mkdirSync(R('.cache'), { recursive: true }); if (ARCADE) fs.writeFileSync(R('.cache/arcade'), ARCADE);      // for tests/geometry.mjs
+fs.mkdirSync(R('.cache'), { recursive: true });
 await import('./public-rooms.mjs').then((m) => m.build({ R, D, shops, room, problems }));
 // Exhibits aren't part of the site. If there are any on this computer, they are made ready beside it.
 if (LOCAL) { const x = await (await import('./exhibits.mjs')).ready(); problems.push(...x.problems); if (x.list.length) console.log(`  exhibits, only here: ${x.list.join(', ')}`); }
