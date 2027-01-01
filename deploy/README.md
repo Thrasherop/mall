@@ -1,6 +1,6 @@
 # The mall's folder
 
-This folder runs **mall.thrasherop.dev**: a 3D mall with the arcade, library, gallery and Block by Block. One container serves a finished website. A second, small one, `mall-db`, keeps what visitors leave behind: high scores, things on the floor, and reviewers' notes about the horses. There are no accounts.
+This folder runs **mall.thrasherop.dev**: a 3D mall with the arcade, library, gallery and Block by Block. One container serves a finished website. A second, small one, `mall-db`, keeps what visitors leave behind: high scores, things on the floor and in the lockers, and reviewers' notes about the horses. There are no accounts.
 
 ## Quick reference
 
@@ -23,6 +23,7 @@ Run these in this folder.
 | Read the notes about the horses | `cat mall-db/export/horse-notes.json`, or `./db notes` |
 | Remove a score, or a whole table | `./db scores`, `./db remove skyhop 3`, `./db clear skyhop` |
 | Everything else mall-db can do | `./db help` |
+| Set the password of the lockers' management terminal | [Lockers](#mall-db-what-visitors-leave-behind) |
 | Open or close a door to the sign-in rooms | `./doors list`, `./doors open gallery`, `./doors close gallery` (and `library`) |
 
 **Worth backing up:** `exhibits/` and `mall-db/`. They aren't on GitHub. Everything else here can be downloaded again.
@@ -38,6 +39,7 @@ Run these in this folder.
 | `exhibit` | The script that opens and closes exhibits |
 | `doors` | The script that opens and closes the doors to the sign-in rooms in Nextcloud |
 | `db` | The script for everything mall-db keeps |
+| `.env` | Made by you, only for the lockers' management: its password. Keep it out of any repo |
 | `mall-db/` | Made by you, filled by mall-db: `mall.db`, `backups/`, and `export/horse-notes.json` for reading |
 | `state/` | Made by the scripts `exhibit` and `doors`: which exhibits are closed, which doors are open. The container can only read it |
 | `nginx/` | If it's here: the site file and script that put the mall behind nginx |
@@ -65,7 +67,7 @@ Two parts are kept out of the image:
 
 ### mall-db: what visitors leave behind
 
-A small program with one SQLite file, from the [mall-db repo](https://github.com/Thrasherop/mall-db). Only the mall reaches it: it has no port here and no way to the internet. **The mall works without it:** scores and the shared floor then aren't offered, and notes about the horses wait in the writer's browser until it is back.
+A small program with one SQLite file, from the [mall-db repo](https://github.com/Thrasherop/mall-db). Only the mall reaches it: it has no port here and no way to the internet. **The mall works without it:** scores, the shared floor and the lockers then aren't offered, and notes about the horses wait in the writer's browser until it is back.
 
 **First start.** The folder has to be there first, or Docker makes one that belongs to root:
 
@@ -79,6 +81,16 @@ docker compose up -d
 
 **Reading the notes without any program:** `mall-db/export/horse-notes.json` always has all current ones, a moment after they were written. No addresses are in it. `./db history <horse>` shows every older version.
 
+**Lockers.** Visitors pick a number and a code word and leave things there; the sweeping doesn't reach them. The management terminal in the locker room lists every locker with its code word and can remove one. It is off until it has a password of its own, in a file `.env` in this folder:
+
+```sh
+( umask 077; nano .env )      # one line:  LOCKERS_PASSWORD='...'
+docker compose up -d
+./db status                   # should say that the management terminal is on
+```
+
+The single quotes keep signs like `$` and `#` as they are. Visitors' code words are kept as typed, also in the copies, so treat those as private.
+
 **Copies.** `mall-db/backups/` has one for each of the last 14 days, and one from before each update of the database. A copy beside the original doesn't help when the disk dies, so include `mall-db/` in your own backup. Copy from `backups/`: those files are always whole. To put one back:
 
 ```sh
@@ -88,7 +100,7 @@ cp mall-db/backups/mall-2026-12-30.db mall-db/mall.db
 docker compose start mall-db && ./db status
 ```
 
-**Limits:** 60 things on the floor, which is swept after five minutes with nobody there; ten scores an hour, 20 things a minute put down and 40 picked up for each address. An `environment:` with `MOST_ITEMS`, `EMPTY_SECONDS`, `SCORES_AN_HOUR`, `DROPS_A_MINUTE` or `TAKES_A_MINUTE` changes them. Games run in the visitor's browser, so someone determined can send a made-up score: `./db remove` takes it away.
+**Limits:** 60 things on the floor, which is swept after five minutes with nobody there; ten scores an hour, 20 things a minute put down and 40 picked up for each address; 120 lockers with 12 things in each. An `environment:` with `MOST_ITEMS`, `EMPTY_SECONDS`, `SCORES_AN_HOUR`, `DROPS_A_MINUTE`, `TAKES_A_MINUTE`, `LOCKERS` or `LOCKER_THINGS` changes them. Games run in the visitor's browser, so someone determined can send a made-up score: `./db remove` takes it away.
 
 ### Updating
 

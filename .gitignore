@@ -4,6 +4,7 @@ node_modules/
 room/.godot/
 room/build/
 shops.local.json
+.env
 tests/shots/
 dist-exhibits/
 # other people's work, never part of this repo (docs/PUBLIC-ROOMS.md)
