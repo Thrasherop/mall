@@ -4,6 +4,8 @@
  *   await lockers.look()                  { on, count, room, taken: [7, …], manage, ask }
  *   lockers.box(7)                        { taken, text } from the last look(): show text right at the input, before anything is typed
  *   await lockers.open(7, 'plum jam')     { ok, number, fresh, things: [{ id, kind, variant }], room }     fresh: it was free, and is yours now
+ *   await lockers.open(7, 'plum jam', { claim: false })     never takes a free one: code 'removed' then. For a locker that box() called taken, and to
+ *                                         look again at one that is open
  *   await lockers.put({ id })             a thing from the floor; or { kind, variant } from the hand (held.drop)     { ok, thing, things }
  *   await lockers.take(id)                into the hand { ok, thing, things }; or take(id, { zone, x, y, z, turn }) onto the floor { ok, item, things }
  *   lockers.leave()                       forgets the number and the code word
@@ -33,7 +35,7 @@ window.Lockers = (base = '../', { pause = 1500, patience = 10000 } = {}) => {
   return {
     async look() { try { const a = await fetch(`${base}db/state`, { cache: 'no-store', signal: AbortSignal.timeout(patience) }), r = await a.json(); if (a.ok && r.lockers) { seen = r.lockers; return { on: true, ...seen }; } } catch {} seen = null; return { on: false, message: OFF.message }; },
     box(number) { if (!seen) return { taken: false, text: '' }; const taken = seen.taken.includes(number); return { taken, text: seen.ask[taken ? 'open' : 'claim'].replace('{number}', number) }; },
-    async open(number, word) { mine = null; const r = await send('locker', { number, word }) ?? OFF; if (r.ok) mine = { number, word }; return r; },
+    async open(number, word, { claim = true } = {}) { mine = null; const r = await send('locker', { number, word, claim }) ?? OFF; if (r.ok) mine = { number, word }; return r; },
     async put(thing) { return move('locker/put', thing.id !== undefined ? { id: thing.id } : { kind: thing.kind, variant: thing.variant }); },
     async take(id, to) { return move('locker/take', to ? { id, to } : { id }); },
     async again() { return busy ? BUSY : waiting ? settle() : { ok: false, code: 'none', message: '' }; },
