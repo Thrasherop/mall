@@ -81,7 +81,7 @@ docker compose up -d
 
 **Reading the notes without any program:** `mall-db/export/horse-notes.json` always has all current ones, a moment after they were written. No addresses are in it. `./db history <horse>` shows every older version.
 
-**Lockers.** Visitors pick a number and a password and leave things there; the sweeping doesn't reach them. The management terminal in the locker room lists every locker with its password and can remove one. It is off until it has a password of its own, in a file `.env` in this folder:
+**Lockers.** Visitors pick a number and a code word and leave things there; the sweeping doesn't reach them. The management terminal in the locker room lists every locker with its code word and can remove one. It is off until it has a password of its own, in a file `.env` in this folder:
 
 ```sh
 ( umask 077; nano .env )      # one line:  LOCKERS_PASSWORD='...'
@@ -89,7 +89,7 @@ docker compose up -d
 ./db status                   # should say that the management terminal is on
 ```
 
-The single quotes keep signs like `$` and `#` as they are. Visitors' locker passwords are kept as typed, also in the copies, so treat those as private.
+The single quotes keep signs like `$` and `#` as they are. Visitors' code words are kept as typed, also in the copies, so treat those as private.
 
 **Copies.** `mall-db/backups/` has one for each of the last 14 days, and one from before each update of the database. A copy beside the original doesn't help when the disk dies, so include `mall-db/` in your own backup. Copy from `backups/`: those files are always whole. To put one back:
 
