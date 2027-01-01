@@ -1,4 +1,5 @@
 extends Node3D
+const SkyClock := preload("res://parts/hall/clock.gd")      # where sun and moon stand, and the sky's colours
 ## One local solar hour. The host can supply its Utah clock without a per-frame timer.
 var hour := 12.0:
     set(value):
@@ -17,7 +18,7 @@ func setup(materials: Dictionary, initial: float) -> void:
     env.background_mode=Environment.BG_SKY
     env.sky=Sky.new()
     env.sky.radiance_size=Sky.RADIANCE_SIZE_32
-    sky.shader=load("res://parts/hall/materials/sky.gdshader")
+    SkyClock.bind(sky)
     env.sky.sky_material=sky
     env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
     env.reflected_light_source=Environment.REFLECTION_SOURCE_DISABLED
@@ -62,16 +63,7 @@ func apply() -> void:
     env.ambient_light_color=Color("d5c5ca").lerp(Color("fff9f8"),day).lerp(Color("ffd5bb"),sunset*.64)
     env.ambient_light_energy=.31+.39*day+.06*sunset
     env.ambient_light_energy+=.042*night
-    var east := hour<12.
-    var high := Vector3(.029,.060,.151).lerp(Vector3(.32,.626,.87),day)
-    var low := Vector3(.145,.205,.34).lerp(Vector3(.93,.965,1.),day)
-    high=high.lerp(Vector3(.37,.51,.77) if east else Vector3(.25,.24,.56),sunset)
-    low=low.lerp(Vector3(1.,.80,.63) if east else Vector3(1.,.47,.26),sunset)
-    sky.set_shader_parameter("zenith",high)
-    sky.set_shader_parameter("horizon",low)
-    sky.set_shader_parameter("night",night)
-    sky.set_shader_parameter("twilight",sunset)
-    sky.set_shader_parameter("toward_sun",sun.basis.z)
+    SkyClock.set_hour(sky,hour)
     for key in ["boards","paving","ceiling","glass","brass","wood","plaster","stone","dark_metal"]:
         surfaces[key].set_shader_parameter("daylight",day)
         surfaces[key].set_shader_parameter("twilight",sunset)

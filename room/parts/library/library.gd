@@ -111,10 +111,12 @@ func build(h: Node3D, d: Dictionary) -> void:
 	bays=4
 	var end:float=-BAY*bays
 	_load_parts()
-	for id in ["floor","rug","panels","ceiling","pendant_stem","windowpots"]:_mesh(id,self)
+	for id in ["floor","rug","panels","ceiling","pendant_stem","windowpots","nook"]:_mesh(id,self)
 	_put("chandelier", Vector3(0, 4.9, -6))
-	for s: float in [-1.0, 1.0]: Build.solid(self, Vector3(s * (HALF - 0.075), 2.6, end * 0.5), Vector3(0.25, 5.4, -end)); Build.solid(self, Vector3(s * 2.85, 2.6, -0.06), Vector3(3.3, 5.4, 0.3))
-	Build.solid(self,Vector3(0,4.05,-.06),Vector3(2.4,2.4,.3))
+	for s: float in [-1.0, 1.0]:
+		Build.solid(self, Vector3(s * (HALF - 0.075), 2.6, end * 0.5), Vector3(0.25, 5.4, -end)); Build.solid(self, Vector3(s * (HALF - 0.13), 2.6, -0.1), Vector3(0.42, 5.4, 0.43))
+		Build.post(self, Vector3(s * 3.45, 0, 1.84), 0.34, 0.9)      # the places to read behind the windows
+		for e: float in [-1.0, 1.0]: var chair := Vector3(s * 3.3, 0, 1.84 + e * 1.0); var turn := -s * (PI / 2 + e * 0.3); host.add_seat(_put("armchair", chair, turn), [Vector3(0, 0.47, 0)], {"title": "Armchair"}); Build.solid(self, chair + Vector3(0, 0.5, 0), Vector3(0.8, 1.0, 0.8), Vector3(0, turn, 0))
 	Build.solid(self, Vector3(0, -0.25, end * 0.5), Vector3(HALF * 2 + 1, 0.5, -end + 0.5)); Build.solid(self, Vector3(0, 5.3, end * 0.5), Vector3(HALF * 2 + 0.1, 0.3, -end));      # no wider than what one sees: the arcade's upper floor is right behind these walls
 	Build.solid(self, Vector3(0, 2.6, end - 0.1), Vector3(HALF * 2, 5.4, 0.5))
 	_members(end)

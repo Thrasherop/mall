@@ -13,9 +13,6 @@ const KIT := "res://parts/stables/"
 const M := "res://horses/models/"
 const HALF := 7.4                    # half the width of both rooms
 const HIGH := 3.9
-const WALL := 0.2                    # the front wall, with the two ways in
-const DOORS: Array[float] = [-4.0, 4.0]
-const DOOR := Vector2(2.12, 2.74)      # a little less than the shopfront's own way in, so one can't look past its end
 const SPLIT := -10.0                 # where the first room ends
 const BACK := -10.4                  # and the second begins
 const END := -34.4
@@ -58,7 +55,7 @@ var hour := 12.0:
 var here_now := false
 var plain: Font = preload("res://kit/fonts/Righteous-Regular.ttf")
 
-func inside(p: Vector3) -> bool: return absf(p.x) < HALF and p.z < 2.0 and p.z > END and p.y > -1.0 and p.y < HIGH + 0.2
+func inside(p: Vector3) -> bool: return absf(p.x) < HALF + maxf(p.z, 0.0) * 0.15 and p.z < 2.0 + absf(p.x) * 0.1 and p.z > END and p.y > -1.0 and p.y < HIGH + 0.2
 func mood() -> Dictionary: return {"sky": Color.html("1c2a24"), "ambient": Color.html("ffe9cc"), "energy": 0.62, "sun": 0.55, "fill": 0.32, "fog": Color.html("1c2a24"), "fog_density": 0.004}
 
 ## Consoles, boards, pads and projectors are the new kit's; hay and saddles are the live room's own.
@@ -95,6 +92,7 @@ func _ring() -> void:
 	host.add_target({"id": "pairs", "node": c, "at": Vector3(0, 1.32, 0.1), "reach": 2.4, "title": "Side by side", "text": "Two models of the same horse, or a first draft and what it became.", "verb": "choose a pair", "act": func() -> void:
 		if host.js: host.js.choose("Side by side", JSON.stringify(range(pairs.size()).map(func(k: int) -> Dictionary: return {"id": "pair|%d" % k, "title": pairs[k].title, "sub": pairs[k].sub, "group": pairs[k].group})))})
 	for s: float in [-1.0, 1.0]:
+		var w := _put("hay_bench", Vector3(s * 1.35, 0, 1.45), PI - s * 0.1); host.add_seat(w, [Vector3(-0.45, 0.46, 0), Vector3(0.45, 0.46, 0)], {"title": "Hay bales"}); Build.solid(self, w.position + Vector3(0, 0.22, 0), Vector3(1.9, 0.44, 0.6), Vector3(0, -s * 0.1, 0)); Build.shade(self, w.position, Vector2(2.1, 0.9), 0.4)
 		var b := _put("hay_bench", Vector3(s * 3.9, 0, SPLIT + 0.62)); host.add_seat(b, [Vector3(-0.45, 0.46, 0), Vector3(0.45, 0.46, 0)], {"title": "Hay bales"}); Build.solid(self, b.position + Vector3(0, 0.22, 0), Vector3(1.9, 0.44, 0.6)); Build.shade(self, b.position, Vector2(2.1, 0.9), 0.4)
 		var r := _put("saddle_rack", Vector3(s * 6.35, 0, -1.35), -s * 0.9); Build.solid(self, r.position + Vector3(0, 0.6, 0), Vector3(0.8, 1.2, 0.72), Vector3(0, -s * 0.9, 0)); Build.shade(self, r.position, Vector2(1.0, 1.0), 0.4)
 
@@ -275,7 +273,7 @@ func place(s: Stand, m: Mesh) -> void:
 # ---------------------------------------------------------------- while walking
 
 func watch(p: Vector3, is_here: bool) -> void:
-	visible = is_here or p.z > 1.5 and absf(p.y) < 9.0; here_now = is_here
+	host.hall.sight.show(self, host.hall.sight.sees("horses 1", host.walker.cam.global_position)); here_now = is_here
 	if not visible: return
 	if is_here and not begun:
 		begun = true

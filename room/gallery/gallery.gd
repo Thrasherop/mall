@@ -148,11 +148,13 @@ func _stations(id: String, d: Dictionary) -> Dictionary:
 
 # ---------------------------------------------------------------- while walking
 
+func _flat(p: Vector3) -> Vector2: var q := to_global(p); return Vector2(q.x, q.z)
+
 func watch(p: Vector3, is_here: bool) -> void:
-	visible = is_here or p.z > -0.5 and absf(p.y) < 9.0; var came := is_here and not here_now; here_now = is_here
+	var s_: RefCounted = host.hall.sight; var eye: Vector3 = host.walker.cam.global_position; s_.show(self, s_.sees("gallery 1", eye)); var came := is_here and not here_now; here_now = is_here
 	if not visible: return
 	var now := Time.get_ticks_msec() / 1000.0
-	back.visible = is_here and p.z < -12.0 or is_here and absf(p.x) < 4.5 or p.z > -0.5 and p.z < 16.0 and absf(p.x) < 6.0
+	s_.show(back, visible and s_.sees("gallery 1", eye, [[_flat(Vector3(-3.6, 0, -21)), _flat(Vector3(3.6, 0, -21))]]))      # the side rooms: only through the wide opening behind the first one
 	for id: String in shows:
 		var s: Dictionary = shows[id]; var near: float = p.distance_to(SHOW)
 		if came or (is_here and near < 9.0 and now - s.asked > AGAIN) or s.asked < 0.0: _ask(id)

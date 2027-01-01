@@ -31,7 +31,39 @@ func build(mall: Node3D) -> void:
 		for p: Array in C.columns: part = "posts"; _put("column", _at(p, y))
 		if f < m.N: for p: Array in C.landing_columns: part = "posts"; _put("landing_column", _at(p, y))
 		for i in range(1, count + 1): _tile(f, i, y)
+	for b: Array in m.beds: _bed(b)
+	for p: Array in C.extensions.values(): _annexe(p)
 	part = "roof"; _put("roof_ring", _at([0, 0], m.N * m.UP)); _put("skylight", _at([0, 0], m.N * m.UP)); _finish()
+
+## The rooms that go on behind the building, as the lounges' windows show them: plain timber with a flat roof, a little outside the room's own walls.
+func _annexe(p: Array) -> void:
+	part = "posts"; var ring := PackedVector2Array(); for i in range(1, 19): ring.append(Vector2(m.tile(i).back_b[0], m.tile(i).back_b[1]))
+	var near := Geometry2D.offset_polygon(ring, 0.6)[0]; var shape: PackedVector2Array = m._flat(p); var mid := Vector2.ZERO; for q in shape: mid += q / shape.size()
+	var roof := PackedVector2Array(); var high := float(m.CLEAR) + 0.25
+	for i in shape.size():
+		var a := shape[i - 1]; var b := shape[i]; var along := (b - a).normalized(); var out := along.orthogonal(); if out.dot((a + b) * 0.5 - mid) < 0.0: out = -out
+		if Geometry2D.is_point_in_polygon((a + b) * 0.5, near): roof.append_array([a, b]); continue      # where it joins the building
+		if not Geometry2D.is_point_in_polygon(a, near): a -= along * 0.35
+		if not Geometry2D.is_point_in_polygon(b, near): b += along * 0.35
+		a += out * 0.35; b += out * 0.35; roof.append_array([a, b]); var c := [Vector3(a.x, -0.7, a.y), Vector3(b.x, -0.7, b.y), Vector3(b.x, high, b.y), Vector3(a.x, high, a.y)]; if out.dot(along.orthogonal()) < 0.0: c = [c[1], c[0], c[3], c[2]]
+		_face("wood", c, 0.0, a.distance_to(b)); var up := Vector3(0, 0.22, 0); var o := Vector3(out.x, 0, out.y) * 0.06; _face("dark_metal", [c[3] + o, c[2] + o, c[2] + o + up, c[3] + o + up], 0.0, a.distance_to(b))
+	m.s.fan(Array(Geometry2D.convex_hull(roof)).slice(1).map(func(q: Vector2) -> Vector3: return Vector3(q.x, high + 0.1, q.y)), Color("4a4f4c"), "outside", false, Vector3.UP)
+
+## A box for plants: wood all round, a stone rim, and soil a little below it, where the plants have their roots.
+func _bed(edge: Array) -> void:
+	part = "posts"; var up := Vector3(0, m.BED, 0); var rim := 0.09; var soil := Vector3(0, 0.478, 0); var along := 0.0; var n := edge.size()
+	var inner := edge.map(func(e: Array) -> Array: var d: Vector3 = (e[1] - e[0]).normalized() * rim; return [e[0] + d, e[1] - d]); var ahead: Vector3 = ((edge[-1][0] + edge[-1][1]) - (edge[-2][0] + edge[-2][1])).normalized() * rim; inner[-1] = [inner[-1][0] - ahead, inner[-1][1] - ahead]
+	for k in n - 1:
+		var a: Array = edge[k]; var b: Array = edge[k + 1]; var p: Array = inner[k]; var q: Array = inner[k + 1]; var far: float = along + (a[1] as Vector3).distance_to(b[1])
+		_face("wood", [a[0], b[0], b[0] + up, a[0] + up], along, far); _face("wood", [b[1], a[1], a[1] + up, b[1] + up], far, along)
+		_face("stone", [a[0] + up, b[0] + up, q[0] + up, p[0] + up], along, far); _face("stone", [b[1] + up, a[1] + up, p[1] + up, q[1] + up], far, along); m.s.fan([p[0] + soil, q[0] + soil, q[1] + soil, p[1] + soil], Color("3b2a20"), "hall 1", false, Vector3.UP); along = far
+	var l: Array = edge[-1]; var i: Array = inner[-1]; var w: float = (l[0] as Vector3).distance_to(l[1]); _face("wood", [l[0], l[1], l[1] + up, l[0] + up], 0.0, w); _face("stone", [l[0] + up, l[1] + up, i[1] + up, i[0] + up], 0.0, w); var f: Array = edge[0]; _face("wood", [f[1], f[0], f[0] + up, f[1] + up], 0.0, w)
+
+## Four corners, the first two below, seen from the side from which they go round to the right.
+func _face(key: String, c: Array, from: float, to: float) -> void:
+	var a := []; a.resize(Mesh.ARRAY_MAX); var n: Vector3 = ((c[2] - c[0]) as Vector3).cross(c[1] - c[0]).normalized(); if key == "stone" and n.y < 0.0: n = -n; c = [c[1], c[0], c[3], c[2]]; var x := from; from = to; to = x
+	var tint := Color("d9d6d6") if key == "wood" else Color("8a8a8a") if key == "dark_metal" else Color("d9d4cb"); var high: float = (c[3] as Vector3).distance_to(c[0]); a[Mesh.ARRAY_VERTEX] = PackedVector3Array(c); a[Mesh.ARRAY_NORMAL] = PackedVector3Array([n, n, n, n]); a[Mesh.ARRAY_COLOR] = PackedColorArray([tint, tint, tint, tint]); a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	a[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(from, high), Vector2(to, high), Vector2(to, 0), Vector2(from, 0)]); _add(key, a, Transform3D.IDENTITY)
 
 ## The building in four quarters and by floor, so that what is behind one's back isn't drawn.
 func _side(p: Array, f: int) -> String: return "%s%s %d" % ["n" if p[1] < 0 else "s", "w" if p[0] < 0 else "e", f]
@@ -49,8 +81,7 @@ func _tile(f: int, i: int, y: float) -> void:
 	if not wide and id != "horses": _put("office_front" if id == "offices" else "glass_front", pose)
 	var title: String = m.P[id].name
 	if id == "bathrooms": title = m.P[id].plan.names[m.P[id].tiles.find(float(i))]
-	if id == "worlds" and i == int(m.P.worlds.landscape_tile): title = "Block landscape"
-	_put("open_band" if wide else "sign_band", pose, Color(INKS.get(id, "185643"))); if id == "library": part = "title library"      # until its room brings the sign
+	if id != "worlds": _put("open_band" if wide else "sign_band", pose, Color(INKS.get(id, "185643"))); if id == "library": part = "title library"      # until its room brings the sign
 	if not id in OWN_TITLE: _title(pose, title, m.OPEN if wide else float(m.M.tile.door[1]))
 
 func _nodes(key: String) -> Array:

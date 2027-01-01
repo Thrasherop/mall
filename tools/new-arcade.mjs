@@ -10,5 +10,7 @@ for (const id of fs.readdirSync(path.join(at, 'play'))) {
   const f = path.join(at, 'play', id, 'cabinet.glb'), own = path.join(ROOT, 'arcade', id + '.glb'); if (!fs.existsSync(f)) continue; if (!fs.existsSync(own)) { old.push(id); continue; }
   const b = fs.readFileSync(own), now = glb(b), gone = glb(fs.readFileSync(f)).filter((x) => /^(screen|title|title_back|maker)$/.test(x) && !now.includes(x)); if (gone.length) { console.error(`arcade/${id}.glb has no ${gone.join(', ')}`); process.exit(1); } put(f, b); n++;
 }
+// The hoops are this room's, so what their table counts is said here.
+const scores = path.join(at, 'scores.json'); if (fs.existsSync(scores)) { const s = JSON.parse(fs.readFileSync(scores, 'utf8')); s.hoops = { title: 'Hoops', unit: 'baskets in 45 seconds', max: 60 }; put(scores, Buffer.from(JSON.stringify(s))); }
 const pack = fs.readFileSync(made); put(path.join(at, info.pack), pack); put(path.join(at, 'room.json'), Buffer.from(JSON.stringify({ ...info, kit, packBytes: pack.length }))); fs.rmSync(made);      // build.mjs must not take it for a room of its own
 console.log(`  arcade: the mall's own room, ${(pack.length / 1e6).toFixed(1)} MB, and ${n} newer cabinets${old.length ? `; as they came: ${old.join(', ')}` : ''}`);

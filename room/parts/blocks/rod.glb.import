@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://4nt51r83uljk"
-path="res://.godot/imported/passage.glb-60858430977e0078d055c27b18aa415e.scn"
+uid="uid://gofkvq2ecfsg"
+path="res://.godot/imported/rod.glb-e2c704c81de4ff0ab2967782560e0146.scn"
 
 [deps]
 
-source_file="res://parts/blocks/passage.glb"
-dest_files=["res://.godot/imported/passage.glb-60858430977e0078d055c27b18aa415e.scn"]
+source_file="res://parts/blocks/rod.glb"
+dest_files=["res://.godot/imported/rod.glb-e2c704c81de4ff0ab2967782560e0146.scn"]
 
 [params]
 

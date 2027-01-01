@@ -11,7 +11,7 @@
     "use": "node tests/use.mjs"
   },
   "dependencies": {
-    "roomkit": "github:Thrasherop/roomkit#v1.13.0"
+    "roomkit": "github:Thrasherop/roomkit#v1.14.0"
   },
   "devDependencies": {
     "puppeteer-core": "^24.0.0",

@@ -8,7 +8,7 @@ GPT-6.3 Astra made every model in `room/parts` and `arcade`, over several rounds
 | `transport` | Escalators and lifts |
 | `living` | Plants, seats, lounges, the entry and the forest outside |
 | `bathrooms`, `lockers` | Also the offices' hallway and the umbrella stand |
-| `arcade`, `library`, `gallery`, `blocks`, `stables` | The rooms |
+| `arcade`, `library`, `gallery`, `blocks`, `stables` | The rooms. Block by Block's is put together from the parts of the first one |
 | `things` | Pretzel stand, drinks machine, fountain, and what one can carry |
 
 **To change a piece,** replace its file: same name, same size, same origin, same named parts and materials. The code finds doors, screens and plates by those names. Then build, `node tests/record.mjs`, `node tests/walks.mjs 2` and `node tests/look.mjs`.

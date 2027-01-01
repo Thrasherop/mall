@@ -7,7 +7,7 @@ const PACKS = {
   library: [/^library\//, /^parts\/library\//],
   gallery: [/^gallery\//, /^parts\/gallery\/(gallery|passage|room_\d+|frames_\d+)\.glb$/, /^parts\/gallery\/(hanging|gallery_furniture)\.json$/, /^parts\/gallery\/materials\/(boards|linen|leaf|guide|hide)\.png$/],
   horses: [/^horses\//, /^parts\/gallery\/(stable_(arch|entry|pendant|strip|tack)|truss|wall_stable)\.glb$/, /^parts\/gallery\/stable_placements\.json$/, /^parts\/gallery\/materials\/(hide|straw|linen|guide)\.png$/, /^parts\/gallery\/materials\/stable\.gdshader$/, /^parts\/stables\/(beam|board|console|holder|holopad|pedestal|projector)\.glb$/],
-  worlds: [/^worlds\//, /^parts\/blocks\/(shop|passage|valley|chest|gold|pedestal|isles)\.(glb|json)$/, /^parts\/blocks\/materials\/(shop_light|horizon)\.png$/],
+  worlds: [/^worlds\//, /^parts\/blocks\/(shop|places|stock|board|rod|chest|gold|pedestal|isles)\.(glb|json)$/, /^parts\/blocks\/materials\/(shop_light)\.png$/],
   arcade: [/^arcade\//, /^parts\/arcade\/(shell_\d|fittings_\d|orbit|prizes|stool|change)\.glb$/, /^parts\/arcade\/materials\/(pile|pulse|panels|pools\d)\.png$/] };
 const mine = (f, id) => PACKS[id].some((r) => r.test(f)), LEFT_OUT = /^parts\/taken\.json$|^parts\/blocks\/world_display\.gd$|^kit\/models\//;
 const options = ['variant/extensions_support=false', 'variant/thread_support=false', 'vram_texture_compression/for_desktop=true', 'vram_texture_compression/for_mobile=false', 'html/export_icon=false', 'html/custom_html_shell="res://shell.html"', 'html/canvas_resize_policy=2', 'html/focus_canvas_on_start=true', 'html/experimental_virtual_keyboard=false', 'progressive_web_app/enabled=false'].join('\n');

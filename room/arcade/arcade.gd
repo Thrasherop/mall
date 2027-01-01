@@ -4,6 +4,7 @@ extends Node3D
 
 const Build := preload("res://kit/build.gd")
 const Fun := preload("res://shops/fun.gd")
+const Lane := preload("res://shops/lane.gd")
 const Batch := preload("res://shops/batch.gd")
 const Shell := preload("res://shops/arcade_shell.gd")
 const UP := 6.0                      # the upper floor
@@ -20,7 +21,7 @@ var map := {}                        # stations.json
 var floors: Array[Node3D] = []
 # The things to play with that aren't computer games, and where one sits: model, floor, place, which way it looks, what stops people there.
 const PROPS := [["claw", 1, [-4.534, -19.739], 6.23, [0.9, 2.1, 0.9], "CLAW"], ["claw", 1, [-2.795, -19.929], 6.23, [0.9, 2.1, 0.9], "CLAW"], ["claw", 1, [1.925, -20.024], -6.23, [0.9, 2.1, 0.9], "CLAW"], ["claw", 1, [3.665, -19.834], -6.23, [0.9, 2.1, 0.9], "CLAW"],
-	["soda", 1, [5.404, -19.644], -6.23, [1.0, 2.0, 0.84], ""], ["hoops", 1, [-0.875, -14.0], 0.0, [1.2, 2.45, 1.7], "HOOPS"], ["hoops", 1, [0.875, -14.0], 0.0, [1.2, 2.45, 1.7], "HOOPS"], ["photo_booth", 2, [-9.68, -8.9], 104.07, [1.9, 2.15, 1.0], "PHOTOS"],
+	["soda", 1, [5.404, -19.644], -6.23, [1.0, 2.0, 0.84], ""], Lane.PROPS[0], Lane.PROPS[1], ["photo_booth", 2, [-9.68, -8.9], 104.07, [1.9, 2.15, 1.0], "PHOTOS"],
 	["booth_bench", 1, [-10.72, -13.5], 104.07, [1.6, 0.46, 0.64], ""], ["snack_table", 1, [-9.75, -13.26], 104.07, [0.95, 0.75, 0.95], ""], ["booth_bench", 2, [-11.2, -14.9], 104.07, [1.6, 0.46, 0.64], ""], ["snack_table", 2, [-10.2, -14.65], 104.07, [0.95, 0.75, 0.95], ""]]
 var covers := {}                     # url -> the materials waiting for it
 var live_tex: ImageTexture
@@ -84,7 +85,7 @@ func _node(p: Dictionary) -> Node3D: var c := Node3D.new(); c.position = Vector3
 func _part(n: String, p: Dictionary, tint := DARK) -> Node3D: var c := _node(p); c.add_child(Build.piece(M + n + ".glb", tint, Vector3(0.5, 1.0, 0.5))); return c
 
 func _prop(p: Dictionary) -> void:
-	var c := _part(str(p.model), p); var mid := Vector3(0, 0, -0.4) if p.model == "hoops" else Vector3.ZERO; Build.solid(c, mid + Vector3(0, p.size[1] * 0.5, 0), Vector3(p.size[0], p.size[1], p.size[2])); Build.shade(c, mid, Vector2(p.size[0], p.size[2]), 0.6)
+	var c := _part(str(p.model), p); var mid := Lane.MID if p.model == "hoops" else Vector3.ZERO; Build.solid(c, mid + Vector3(0, p.size[1] * 0.5, 0), Vector3(p.size[0], p.size[1], p.size[2])); Build.shade(c, mid, Vector2(p.size[0], p.size[2]), 0.6)
 	if p.model in ["soda", "hoops", "claw"]: var fun := Fun.new(); Build.moves(fun); c.add_child(fun); _newer(str(p.model), c.get_child(0)); fun.setup(host, str(p.model), c.get_child(0)); host.makers.merge(host.hall.things.kit.makers(), true)
 	if p.model == "booth_bench": Build.solid(c, Vector3(0, 0.76, -0.2), Vector3(1.6, 0.58, 0.24)); host.add_seat(c, [Vector3(-0.4, 0.46, -0.05), Vector3(0.4, 0.46, -0.05)])
 	var at := c.find_child("sign", true, false) as Node3D
@@ -222,8 +223,7 @@ func _lights() -> void:
 	for z: float in [-3.0, -9.5, -14.0, -18.5]: _light(Vector3(-5.2, UP + 3.4, z), 8.5, 1.9, blue); _light(Vector3(2.2, UP + 3.4, z), 8.5, 1.8, pink)
 
 func watch(p: Vector3, is_here: bool) -> void:
-	visible = is_here or p.z > -0.5; var near := is_here or visible and p.length() < 22.0      # from across the hall one sees the rooms; the machines are fetched for whoever comes closer
-	var up := p.y > UP - 1.0; floors[1].visible = up or p.z > -0.5 or p.z > -9.0 or p.x > 4.0; floors[0].visible = not up or p.z > -0.5 or p.z > -14.0 or p.x > 2.0
+	var s: RefCounted = host.hall.sight; s.show(self, s.sees("arcade 1", host.walker.cam.global_position)); var near := is_here or p.length() < 22.0      # from across the hall one sees the rooms; the machines are fetched for whoever comes closer
 	if near and not boxes.is_empty() and host.js: _fetch_boxes(p)
 	if near and not covers.is_empty() and host.js: _fetch_covers()
 	if near and not table.is_empty() and not host.busy: _turn_table(p)
