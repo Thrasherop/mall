@@ -12,7 +12,7 @@ const SOLID_AS_A_BOX := ["partition", "basin", "wc", "urinal", "bin", "privacy_f
 const PALETTE: Array[Color] = [Color("c95e45"), Color("efb64b"), Color("287666"), Color("3b5884")]
 
 var m: Node3D
-var rooms: Array = []                 # {frame, first, last, floor, inner: only for someone near or inside, outer: also from the hall}
+var rooms: Array = []                 # {frame, place: a key of sight.gd, inner, outer}
 var paints := {}
 var lockers: MultiMesh                # the 120 doors, for when they open
 var lockers_at := Transform3D.IDENTITY      # for works/works.gd, which moves things: where the locker shop and the umbrella stand are,
@@ -55,7 +55,30 @@ func _bathrooms() -> void:
 				elif id in SOLID_AS_A_BOX: _boxed(fr * t, _scaled((meshes[id] as Mesh).get_aabb(), t.basis.get_scale()))
 				elif id.begins_with("fern"): Build.post(m.solid, (fr * t).origin, 0.26, 0.9)
 				elif id == "changing": _boxed(fr * t, AABB(Vector3(-0.56, -0.07, 0), Vector3(1.12, 0.2, 0.68)))
-		baths.append({"frame": fr, "inner": inner, "rows": rows, "many": many}); Shapes.body(m.solid, solid).name = "Bathrooms %d" % f; rooms.append({"frame": fr, "first": int(tiles[0]), "last": int(tiles[1]), "inner": inner, "outer": outer, "near": 13.0, "far": 80.0})
+		var turn := MeshInstance3D.new(); turn.mesh = _corners(fr); turn.material_override = paint; turn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; turn.name = "Corners"; outer.add_child(turn)
+		baths.append({"frame": fr, "inner": inner, "rows": rows, "many": many}); Shapes.body(m.solid, solid).name = "Bathrooms %d" % f; rooms.append({"frame": fr, "place": m.sight.key_of("bathrooms", f), "inner": inner, "outer": outer})
+
+## Two walls up to the ceiling behind each door, so that one goes in round a full corner and nobody in the hall sees anything of the room.
+## In the frame of the wall between both: it leans as the front does, from x to x2, this far behind the front.
+const SLOPE := 0.298
+func _corners(fr: Transform3D) -> ArrayMesh:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var high: float = m.CLEAR; var half := 0.08
+	for s: float in [1.0, -1.0]:
+		for w: Array in [[-1.85, 1.65, 8.75, true], [-3.3, 0.15, 2.95, false]]:
+			var a := Vector3(s * w[1], 0, w[0] + SLOPE * w[1]); var b := Vector3(s * w[2], 0, w[0] + SLOPE * w[2]); var along := (b - a).normalized(); var out := Vector3(-along.z, 0, along.x) * s * -1.0; if out.z < 0.0: out = -out
+			for side: float in [1.0, -1.0]:
+				var n := out * side; var o := n * half
+				for band: Array in [[0.0, 0.12, "silver", 0.0], [0.12, 2.24, "porcelain" if side < 0.0 or not w[3] else "wood", 1.0], [2.24, 2.62, "reed", 1.0], [2.62, 2.8, "wood", 1.0], [2.8, high, "plaster", 1.0]]:
+					var out_more := n * (0.03 if band[2] == "wood" and band[0] > 2.0 or band[2] == "silver" else 0.0); _tile(st, a + o + out_more, b + o + out_more, band[0], band[1], n, band[2], band[3])
+			var end: Vector3 = a if w[3] else b; var tip: Vector3 = -along if w[3] else along; var e := out * (half + 0.035)      # a post of wood at its free end
+			for q: Array in [[end + tip * 0.06 - e, end + tip * 0.06 + e, tip], [end + tip * 0.06 + e, end - tip * 0.14 + e, out], [end + tip * 0.06 - e, end - tip * 0.14 - e, -out]]: _tile(st, q[0], q[1], 0.0, 2.8, q[2], "wood", 1.0); _tile(st, q[0], q[1], 2.8, high, q[2], "plaster", 1.0)
+			m.stop(fr * Transform3D(Basis(Vector3.UP, atan2(-along.z, along.x)), (a + b) * 0.5 + Vector3(0, high * 0.5, 0)), Vector3(a.distance_to(b) + 0.12, high, half * 2.0 + 0.04))
+	st.index(); return st.commit()
+
+func _tile(st: SurfaceTool, a: Vector3, b: Vector3, y0: float, y1: float, n: Vector3, what: String, white: float) -> void:
+	if (b - a).cross(Vector3.UP).dot(n) < 0.0: var c := a; a = b; b = c
+	var long := a.distance_to(b) / 1.2; var up := Vector3.UP; var q := [[a + up * y0, Vector2(0, -y0 / 1.2)], [b + up * y0, Vector2(long, -y0 / 1.2)], [b + up * y1, Vector2(long, -y1 / 1.2)], [a + up * y1, Vector2(0, -y1 / 1.2)]]
+	for k: int in [0, 2, 1, 0, 3, 2]: var uv: Vector2 = q[k][1]; st.set_normal(n); st.set_uv(Vector2(uv.y, uv.x) if what == "wood" and y1 - y0 > 1.0 else uv); st.set_uv2(Vector2(FINISHES.find(what), 0)); st.set_color(Color(white, white, white) if white > 0.0 else Color(0.03, 0.03, 0.03)); st.add_vertex(q[k][0])
 
 func _scaled(b: AABB, s: Vector3) -> AABB: return AABB(b.position * s, b.size * s)
 
@@ -117,24 +140,22 @@ func _lockers() -> void:
 	for k in hinges.size(): lockers.set_instance_transform(k, hinges[k]); lockers.set_instance_color(k, Color.WHITE); lockers.set_instance_custom_data(k, Color((k % 8) / 8.0, floorf(k / 8.0) / 16.0, fmod(k * 0.533, 1.0), fmod(k * 0.749, 1.0)))
 	var n := MultiMeshInstance3D.new(); n.multimesh = lockers; n.name = "Doors"; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; root.add_child(n)
 	for x: float in [-1.67, 1.67]: m.stop(fr * _pose(x, 0.25, -5.3, PI / 2), Vector3(2.24, 0.5, 0.72))
-	m.stop(fr * _pose(0, 0.8, -9.57), Vector3(1.676, 1.6, 0.68)); m.stop(fr * _pose(4.4, 0.77, -9.52), Vector3(1.63, 1.54, 0.77)); rooms.append({"frame": fr, "first": i, "last": i, "inner": root, "outer": null, "near": 80.0, "far": 80.0})
+	m.stop(fr * _pose(0, 0.8, -9.57), Vector3(1.676, 1.6, 0.68)); m.stop(fr * _pose(4.4, 0.77, -9.52), Vector3(1.63, 1.54, 0.77)); rooms.append({"frame": fr, "place": m.sight.key_of("lockers", 1), "inner": root, "outer": null})
 
 func _offices() -> void:
 	var i := int(m.P.offices.tiles[0]); var fr: Transform3D = m.frame(m.tile(i)); var root := Node3D.new(); root.name = "Offices"; add_child(root); root.transform = fr; _fixed(root, [["office", Transform3D.IDENTITY], ["plant", _pose(-0.925, 0.009, -13.23)]]); Build.post(m.solid, fr * Vector3(-0.925, 0, -13.23), 0.28, 1.0)
-	rooms.append({"frame": fr, "first": i, "last": i, "inner": root, "outer": null, "near": 80.0, "far": 80.0})
+	rooms.append({"frame": fr, "place": m.sight.key_of("offices", 1), "inner": root, "outer": null})
 
 func _umbrellas() -> void:
 	var i := int(m.P.entry.tiles[0]); var fr: Transform3D = m.frame(m.tile(i)); var r: Array = JSON.parse_string(FileAccess.get_file_as_string(LOCK + "placements.json")).rack; var at := Vector3(r[0], r[1], r[2]); var root := Node3D.new(); root.name = "Umbrellas"; add_child(root); root.transform = fr; stand_at = fr * _pose(at.x, at.y, at.z)
-	_fixed(root, [["rack", _pose(at.x, at.y, at.z)]]); m.stop(fr * _pose(at.x, 0.42, at.z), Vector3(1.13, 0.84, 0.44)); rooms.append({"frame": fr, "first": i, "last": i, "inner": root, "outer": null, "near": 30.0, "far": 30.0})
+	_fixed(root, [["rack", _pose(at.x, at.y, at.z)]]); m.stop(fr * _pose(at.x, 0.42, at.z), Vector3(1.13, 0.84, 0.44)); rooms.append({"frame": fr, "place": m.sight.key_of("entry", 1), "inner": root, "outer": null})
 
 # ---------------------------------------------------------------- only what can be seen
 
-func refresh(eye: Vector3) -> void:
-	if eye.distance_squared_to(_last) < 0.16: return
+func refresh(eye: Vector3, all := false) -> void:
+	if not all and eye.distance_squared_to(_last) < 0.0025: return
 	_last = eye
 	for r: Dictionary in rooms:
-		var p: Vector3 = (r.frame as Transform3D).affine_inverse() * eye; var level := absf(p.y - 1.6) < 3.0; var inside := p.z <= 0.5 and p.z > -float(m.DEEP) - 2.0 and absf(p.x) < 24.0 and level; var before := p.z > 0.0; var d := p.length()
-		var on: bool = inside or before and d < r.near and (level or r.outer == null); if r.inner.visible != on: r.inner.visible = on
-		if r.outer: var o: bool = inside or before and d < r.far; if r.outer.visible != o: r.outer.visible = o
+		var on: bool = m.sight.sees(r.place, eye); m.sight.show(r.inner, on); if r.outer: m.sight.show(r.outer, on)
 
 func _process(_dt: float) -> void: refresh(m.host.walker.cam.global_position)

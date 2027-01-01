@@ -12,6 +12,7 @@ const LivingLook := preload("res://look_living.gd")
 const RoomsLook := preload("res://look_rooms.gd")
 const ShopsLook := preload("res://look_shops.gd")
 const ThingsIn := preload("res://shops/things.gd")
+const Sight := preload("res://sight.gd")
 const OPEN := 3.6                     # how high the open fronts of the lounges are
 const FONT := preload("res://kit/fonts/Righteous-Regular.ttf")
 const TINT := {"entry": "cfe0c6", "lockers": "f0cda6", "library": "e6cbae", "horses": "c7dccc", "offices": "d5d5de", "bathrooms": "c5dbea", "gallery": "eccfd6", "lounge": "f0dc9c", "arcade": "d3c4ec", "worlds": "bfdcab", "rent": "deddd7"}
@@ -41,6 +42,7 @@ var mouth := Vector3.ZERO             # the middle of the glass doors
 var rng := RandomNumberGenerator.new()
 var hall: RefCounted                  # what one sees of the building, and of the plants and seats
 var living: Node3D
+var sight: RefCounted                 # what can be seen from where: the only reason to hide anything
 var rooms_look: Node3D               # bathrooms, lockers, umbrella stand: works/works.gd needs it
 var shops: Node3D
 var things: Node3D
@@ -59,11 +61,11 @@ func build(h: Node3D, d: Dictionary) -> void:
 		plan[int(f)] = {}
 		for t: String in who_is[f]: plan[int(f)][int(t)] = who_is[f][t]
 	s = Shapes.new(); solid = Node3D.new(); solid.name = "Solid"; add_child(solid)
-	_ground()
+	sight = Sight.new(); sight.setup(self); _ground()
 	for f in range(1, N + 1): _storey(f)
 	_roof(); _escalators(); _lifts(); _hall()
 	var rooms := Rooms.new(); rooms.furnish(self)
-	_tick("shell and escalators"); s.build(self); hall = HallLook.new(); hall.build(self); _tick("hall"); living = LivingLook.new(); living.build(self); _tick("living"); rooms_look = RoomsLook.new(); rooms_look.build(self); _tick("rooms"); shops = ShopsLook.new(); shops.build(self); _tick("doors"); things = ThingsIn.new(); things.build(self); _tick("things"); _spots()
+	_tick("shell and escalators"); hall = HallLook.new(); hall.build(self); s.build(self); _tick("hall"); living = LivingLook.new(); living.build(self); _tick("living"); rooms_look = RoomsLook.new(); rooms_look.build(self); _tick("rooms"); shops = ShopsLook.new(); shops.build(self); _tick("doors"); things = ThingsIn.new(); things.build(self); _tick("things"); _spots()
 
 var took := {}                        # milliseconds, for the tests
 var _since := Time.get_ticks_msec()
@@ -201,7 +203,6 @@ func _front(f: int, i: int, id: String, fr: Transform3D, part: String) -> void:
 	var w: float = float(C.tile_width) * 0.5; var door := Vector2(M.tile.door[0], M.tile.door[1]); var c := tint(id); var title: String = P[id].name
 	match id:
 		"bathrooms": title = P.bathrooms.plan.names[P.bathrooms.tiles.find(float(i))]
-		"worlds": title = title if i != int(P.worlds.landscape_tile) else "Block landscape"
 		"entry": title = "Way out"; door = Vector2(w * 2.0 - 0.3, P.entry.opening_height)
 		"lounge": door = Vector2(w * 2.0 - 0.3, OPEN)
 		"offices": title = "Corporate offices"; door.x = P.offices.hallway[0]
@@ -275,20 +276,19 @@ func _escalators() -> void:
 		r.setup(host, {"path": [{"arc": E.radius, "turn": turn}, {"line": E.straight}, {"arc": E.radius, "turn": turn}], "rise": UP, "flat": E.flat_length, "step_half": E.step_half_width, "half": E.half_width, "rail_at": E.handrail_offset, "rail_high": E.handrail_height, "under": E.underside, "newel": E.newel, "speed": E.speed, "up": up, "tint": Color("c5dccb") if up else Color("ecd2bd")})
 		if int(e.floor) == 1: _bed(r)
 
-## Plants where one would hit one's head on the escalator above.
+## A box of plants where one would hit one's head on the escalator above. It is as high everywhere, also where the escalator comes down into
+## it and nothing grows any more (the plants are "sweep" in parts/living). look_hall.gd shows it.
+const BED := 0.5
+var beds: Array = []                  # [[left edge, right edge], ...] of each, from its low end to where one can walk under
 func _bed(r: Node3D) -> void:
-	s.on = false
-	var n := 60; var under: float = M.escalators.underside; var need: float = float(M.limits.head_room) + under; var w: float = M.escalators.half_width
-	for k in n:
-		var a: float = r.length * k / n; var b: float = r.length * (k + 1) / n; var top := minf(r.high(a) - under - 0.03, 0.9); var c: Array[Vector3] = []
-		if r.high(b) > need: break
-		if top < 0.1: continue
-		for q: Array in [[a, -w], [a, w], [b, w], [b, -w]]: c.append(r.transform * (r.where(q[0], q[1]) * Vector3(1, 0, 1)))
-		var up := Vector3(0, top, 0); var m := (c[0] + c[1] + c[2] + c[3]) * 0.25; var d := (c[2] + c[3] - c[0] - c[1]) * 0.5
-		s.fan([c[0] + up, c[1] + up, c[2] + up, c[3] + up], GREEN, "hall 1", false, Vector3.UP); s.quad(c[1], c[2], c[2] + up, c[1] + up, GREEN.darkened(0.1), "hall 1"); s.quad(c[0], c[3], c[3] + up, c[0] + up, GREEN.darkened(0.1), "hall 1")
-		if r.high(b + r.length / n) > need: s.quad(c[2], c[3], c[3] + up, c[2] + up, GREEN.darkened(0.15), "hall 1")
-		stop(Transform3D(Basis(Vector3.UP, atan2(-d.z, d.x)), m + up * 0.5), Vector3(d.length() + 0.05, top, w * 2.0))
-	s.on = true
+	var n := 60; var under: float = M.escalators.underside; var need: float = float(M.limits.head_room) + under; var w: float = float(M.escalators.half_width) - 0.015; var edge := []
+	for k in n + 1:
+		var a: float = r.length * k / n
+		if r.high(a) < under + 0.02: continue
+		edge.append([r.transform * (r.where(a, -w) * Vector3(1, 0, 1)), r.transform * (r.where(a, w) * Vector3(1, 0, 1))])
+		if r.high(a) > need: break
+	for k in edge.size() - 1: var c: Array = edge[k] + edge[k + 1]; var d: Vector3 = (c[2] + c[3] - c[0] - c[1]) * 0.5; stop(Transform3D(Basis(Vector3.UP, atan2(-d.z, d.x)), (c[0] + c[1] + c[2] + c[3]) * 0.25 + Vector3(0, BED * 0.5, 0)), Vector3(d.length() + 0.05, BED, w * 2.0))
+	beds.append(edge)
 
 func _lifts() -> void:
 	for x: float in M.lifts.x: var l := Lift.new(); l.position = Vector3(x, 0, M.lifts.z); add_child(l); l.setup(host, "lift%d" % (lifts.size() + 1), M.lifts, N, UP, signf(x)); lifts.append(l)
@@ -311,8 +311,13 @@ func set_hour(h: float) -> void: hall.light(h); living.set_hour(h); things.day(s
 ## Picked on a directory: straight to that shop's door.
 func chosen(id: String) -> void: if fronts.has(id): host.blink(func() -> void: host.outside(id, true))
 
+var _open := 0.0                      # the glass doors: 0 shut, 1 open. They take 2.4 s to open, as real ones do, and wait a moment before they close
+var _stay := 0.0
 func watch(p: Vector3, _here: bool) -> void:      # the glass doors open for whoever comes near
-	for d: Array in doors: var to: Vector3 = d[1] + (d[2] if p.distance_to(mouth) < 4.5 else Vector3.ZERO); d[0].position = (d[0].position as Vector3).lerp(to, 0.12)
+	var dt := get_process_delta_time(); if p.distance_to(mouth) < 7.0: _stay = 1.5
+	else: _stay -= dt
+	_open = clampf(_open + (dt / 2.4 if _stay > 0.0 else -dt / 3.4), 0.0, 1.0)
+	for d: Array in doors: d[0].position = d[1] + d[2] * smoothstep(0.0, 1.0, _open)
 
 # ---------------------------------------------------------------- where one can start
 

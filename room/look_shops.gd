@@ -8,8 +8,6 @@ const BlocksShell := preload("res://shops/blocks_shell.gd")
 const STABLES := "res://parts/stables/"
 var m: Node3D
 var clocks: Array = []                # what has an `hour`
-var seen: Array = []                  # [node, frame]: signs are drawn for whoever is on the hall's side of them
-var _last := Vector3(INF, 0, 0)
 
 func build(mall: Node3D) -> void:
 	m = mall; name = "Shops"; m.add_child(self); _signs()
@@ -27,22 +25,17 @@ func build(mall: Node3D) -> void:
 ## Where each room's own frame lies: as its script counts.
 func room_of(id: String) -> Transform3D:
 	match id:
-		"arcade": return m.frame(m.C.two_tile_shops.arcade)
+		"arcade", "worlds": return m.frame(m.C.two_tile_shops[id])
 		"horses": return m.frame(m.C.two_tile_shops.horses).translated_local(Vector3(0, 0, -float(m.M.tile.front_depth)))
 		"library": return m.frame(m.tile(int(m.P.library.tiles[0]))).translated_local(Vector3(0, 0, -float(m.C.library_from)))
 	return m.frame(m.tile(int(m.P[id].tiles[0])))
 
-func _node(n: String, at: Transform3D) -> Node3D: var o := Node3D.new(); o.name = n; add_child(o); o.transform = at; seen.append([o, at]); return o
+func _node(n: String, at: Transform3D) -> Node3D: var o := Node3D.new(); o.name = n; add_child(o); o.transform = at; return o
 
 func _signs() -> void:
 	ArcadeShell.new().signs(m, _node("Arcade signs", room_of("arcade"))); var a := GalleryShell.new(); a.gallery_sign(_node("Gallery sign", room_of("gallery"))); clocks.append(a.finishes)
 	var two: Transform3D = m.frame(m.C.two_tile_shops.horses); var b := GalleryShell.new(); var n := _node("Stables front", two); b.stables_signs(n); clocks.append(b.finishes)
 	var kit: RefCounted = load(STABLES + "display.gd").new(); kit.bind(n); for q: Array in JSON.parse_string(FileAccess.get_file_as_string("res://parts/gallery/bays.json")): var f: Node3D = kit.piece("front_stable"); n.add_child(f); f.transform = Transform3D(Basis(Vector3.UP, q[3]), Vector3(q[0], q[1], q[2]))      # with its lit cases, in the place of the hall's glass
-	clocks.append(kit); BlocksShell.new().signs([_node("Blocks sign", m.frame(m.tile(17))), _node("Landscape sign", m.frame(m.tile(18)))])
+	clocks.append(kit); BlocksShell.new().sign(_node("Blocks sign", room_of("worlds")))
 
 func set_hour(h: float) -> void: for c: Object in clocks: c.hour = h
-
-func refresh(eye: Vector3) -> void:
-	if eye.distance_squared_to(_last) < 0.16: return
-	_last = eye; for s: Array in seen: var on: bool = ((s[1] as Transform3D).affine_inverse() * eye).z > -0.6; if s[0].visible != on: s[0].visible = on
-func _process(_dt: float) -> void: refresh(m.host.walker.cam.global_position)

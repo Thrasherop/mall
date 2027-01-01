@@ -53,6 +53,8 @@
     { "name": "Rusty", "round": 1, "status": "review" },
     { "name": "Dusty, Sun, and Sand", "round": 1, "status": "review" },
     { "name": "Freya and Frig", "round": 1, "status": "review" },
-    { "name": "Bustin' Dust", "round": 2, "status": "review" }
+    { "name": "Bustin' Dust", "round": 2, "status": "review" },
+    { "name": "Freckles", "round": 1, "status": "review" },
+    { "name": "Darcey and Gus", "round": 1, "status": "review" }
   ]
 }

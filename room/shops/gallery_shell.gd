@@ -28,21 +28,25 @@ func gallery(m: Node3D, front: Node3D, back: Node3D) -> void:
 		if o.has("radius"): Build.post(m.solid, fr * Vector3(c.x, 0, c.z), o.radius, 1.0)
 		else: m.stop(fr * Transform3D(Basis(Vector3.UP, o.yaw), c), Vector3(o.box[0], o.box[1], o.box[2]))
 
-## The Stables. `inner` stands in the frame of both tiles together; the old room's own begins 2 m further in.
+## The Stables. `inner` stands in the frame of both tiles together; the old room's own begins 2 m further in. It opens right behind the glass:
+## its side walls go on to both ends of the front, which has a corner in the middle.
 func stables(m: Node3D, inner: Node3D) -> void:
-	var fr := inner.global_transform; _finishes(fr); finishes.stable = true; finishes.old_room = fr * Batch.at(0, 0, -2); var b := Batch.new(); var paint := Callable(finishes, "get_finish"); var old := Batch.at(0, 0, -2)
-	b.put(DIR + "stable_entry.glb", Transform3D.IDENTITY, paint); var plan: Dictionary = Batch.read(DIR + "stable_placements.json")
+	var fr := inner.global_transform; _finishes(fr); finishes.stable = true; finishes.old_room = fr * Batch.at(0, 0, -2); var b := Batch.new(); var paint := Callable(finishes, "get_finish"); var old := Batch.at(0, 0, -2); var plan: Dictionary = Batch.read(DIR + "stable_placements.json")
 	for k: String in plan: for p: Array in plan[k]: b.put(DIR + k + ".glb", old * Batch.at(p[0], p[1], p[2]), paint)
-	for x: float in [-6.76, 0.0, 6.76]: m.stop(fr * Batch.at(x, 0.43, -1.76), Vector3(3.42 if x == 0.0 else 2.35, 0.86, 0.48))
 	# the walls and trusses are the ones the live Stables have
 	var g: Callable = finishes.grain
-	for s: Array in [[-7.4, -5.06, 1], [-2.94, 2.94, 3], [5.06, 7.4, 1]]: b.slab(old * Batch.at((s[0] + s[1]) * 0.5, 1.95, -0.1), Vector3(s[1] - s[0], 3.9, 0.2), g.call(0)); _panels(b, old, s[1], -0.2, s[0], -0.2, s[2])
 	for x: float in [-1.0, 1.0]:
-		b.slab(old * Batch.at(x * 4.0, 3.32, -0.1), Vector3(2.12, 1.16, 0.2), g.call(0)); b.slab(old * Batch.at(x * 4.0, 2.81, -0.23), Vector3(2.12, 0.14, 0.06), g.call(2)); b.slab(old * Batch.at(x * 4.0, 3.84, -0.235), Vector3(2.12, 0.12, 0.07), g.call(2))
+		_panels(b, old, x * (7.4 if x > 0 else 7.88), -0.15 if x > 0 else 2.66, x * (7.88 if x > 0 else 7.4), 2.66 if x > 0 else -0.15, 2)
+		var over := old * Transform3D(Basis(Vector3.UP, -x * 0.101), Vector3(x * 3.98, 0, 1.75 + 3.98 * 0.1014)); b.slab(over * Batch.at(0, 3.36, 0), Vector3(8.1, 1.1, 0.06), g.call(0)); b.slab(over * Batch.at(0, 2.84, -0.03), Vector3(8.1, 0.14, 0.12), g.call(2)); b.slab(over * Batch.at(0, 3.83, -0.03), Vector3(8.1, 0.14, 0.12), g.call(2))
 		for q: Array in [[-0.15, -10.05, 5], [-10.35, -34.41, 12]]: _panels(b, old, x * 7.4, q[1] if x > 0 else q[0], x * 7.4, q[0] if x > 0 else q[1], q[2])
 		_panels(b, old, minf(x * 5.3, x * 7.4), -10.0, maxf(x * 5.3, x * 7.4), -10.0, 1); _panels(b, old, maxf(x * 5.3, x * 7.4), -10.4, minf(x * 5.3, x * 7.4), -10.4, 1); b.slab(old * Batch.at(x * 6.35, 1.95, -10.2), Vector3(2.1, 3.9, 0.36), g.call(0))
+	for y: float in [0.004, 3.9]:
+		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var up := y < 1.0; st.set_normal(Vector3.UP if up else Vector3.DOWN)
+		for t: Array in [[Vector2(-7.4, 0), Vector2(-7.98, 2.81), Vector2(0, 2)], [Vector2(-7.4, 0), Vector2(0, 2), Vector2(7.4, 0)], [Vector2(7.4, 0), Vector2(0, 2), Vector2(7.98, 2.81)]]:
+			for k: int in ([0, 1, 2] if ((t[1] - t[0]).cross(t[2] - t[0]) > 0.0) == up else [0, 2, 1]): st.set_normal(Vector3.UP if up else Vector3.DOWN); st.set_uv(t[k] / 1.6); st.add_vertex(Vector3(t[k].x, y, t[k].y))
+		st.index(); b.add(st.commit(), 0, old, g.call(3) if up else finishes.get_finish("ceiling"))
 	_panels(b, old, -7.4, -34.4, 7.4, -34.4, 7, 2.2)
-	for z: float in [-4.12, -8.04, -14.4, -18.4, -22.4, -26.4, -30.4]: _coated(b, "truss", old * Batch.at(0, 3.9, z), true)
+	for z: float in [-0.05, -4.12, -8.04, -14.4, -18.4, -22.4, -26.4, -30.4]: _coated(b, "truss", old * Batch.at(0, 3.9, z), true)
 	for q: Array in [[0.0, -10.2], [-10.2, -34.4]]: var p := PlaneMesh.new(); p.size = Vector2(14.8, q[0] - q[1]); b.add(p, 0, old * Batch.at(0, 0.004, (q[0] + q[1]) * 0.5), g.call(3))
 	b.slab(old * Batch.at(0, 3.95, -17.2), Vector3(14.8, 0.1, 34.4), finishes.get_finish("ceiling")); b.finish(inner)
 

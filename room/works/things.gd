@@ -59,7 +59,7 @@ func size(n: Node3D) -> AABB:
 ## Puts one into the visitor's hand that comes from the floor or from a locker.
 func into_hand(kind: String, variant: int, from := Transform3D.IDENTITY) -> void:
 	var n := make(kind, variant); host.add_child(n); n.global_transform = from if from != Transform3D.IDENTITY else Transform3D(Basis.IDENTITY, host.walker.cam.global_position + host.walker.cam.global_basis * Vector3(0, -0.6, -0.8))
-	var t := {"id": kind, "kind": kind, "drop": {"kind": kind, "variant": variant}, "stray": true, "node": n, "title": title(kind), "verb": "", "away": "", "back": false}
+	var t := {"id": kind, "kind": kind, "drop": {"kind": kind, "variant": variant}, "stray": true, "node": n, "title": title(kind), "verb": "", "back": false}
 	t.merge(as_umbrella(n) if kind == "umbrella" else _held(kind), true); host.take(t)
 func _held(kind: String) -> Dictionary: var p: Array = HELD.get(kind, HELD.prize); return {"size": p[0], "pose": Transform3D(Basis.from_euler(p[1]), p[2])}
 

@@ -4,6 +4,7 @@ extends RefCounted
 const Build := preload("res://kit/build.gd")
 const Shapes := preload("res://shapes.gd")
 const Escalator := preload("res://escalator.gd")
+const Walkout := preload("res://parts/living/walkout.gd")
 
 var m: Node3D
 
@@ -21,22 +22,17 @@ func _entry() -> void:
 		var far: float = absf(w[1] if x > 0 else w[0]); m.pane(fr, x * gap, x * far, z, 0.0, 3.0, part)
 		for k in 3: var q := lerpf(gap, far, k / 3.0); m.block(fr, x * q - 0.05, x * q + 0.05, z - 0.06, z + 0.06, 0.0, 3.0, m.DARK, part, "tb", false)
 	m.mouth = fr * Vector3(0, 0, z); m.spots["start"] = [fr * Vector3(0, 0.05, -float(e.start_at)), yaw + PI]; m.titles["start"] = "The entry"
-	# a forecourt, closed off by a hedge
-	var d := float(e.forecourt); var out := Transform3D(fr.basis, fr * Vector3(0, 0, -m.DEEP)); var x0 := absf(m.reach(fr, i, i, -m.DEEP)[0]) + 0.6; var hedge: Color = m.GREEN.darkened(0.12)
-	m.s.fan([out * Vector3(-x0, -0.02, 0.0), out * Vector3(x0, -0.02, 0.0), out * Vector3(x0, -0.02, -d), out * Vector3(-x0, -0.02, -d)], Color("d9cfb8"), "outside", false, Vector3.UP); m.block(out, -x0 - 1.4, x0 + 1.4, -d - 1.6, -d, 0.0, 2.3, hedge, "outside", "b")
-	m.stop(out * Transform3D(Basis.IDENTITY, Vector3(0, 4.0, -d - 0.8)), Vector3(x0 * 2.0 + 2.8, 8.0, 1.6))
-	for x: float in [-1.0, 1.0]: m.block(out, x * x0, x * (x0 + 1.4), -d, 0.4, 0.0, 2.3, hedge, "outside", "b"); m.stop(out * Transform3D(Basis.IDENTITY, Vector3(x * (x0 + 0.7), 4.0, -d * 0.5)), Vector3(1.4, 8.0, d + 1.0))
+	Walkout.install(m, fr)      # the path into the forest, 18 m of it, and what ends it
 
 # ---------------------------------------------------------------- the shops
 
 func _stables() -> void:
 	var a := int(m.P.horses.tiles[0]); var b := int(m.P.horses.tiles[1]); var fr: Transform3D = m.frame(m.C.two_tile_shops.horses); var r: Dictionary = m.P.horses.room; var z0 := -float(m.M.tile.front_depth); var z1 := z0 - float(r.depth); var w := float(r.width) * 0.5; var h: float = r.height; var part := "horses 1"; var c: Color = m.tint("horses"); var t := 0.2
-	var dw := float(r.door[0]) * 0.5; var far: Array = m.reach(fr, a, b, z0); var e: Array[float] = [far[0], float(r.doors[0]) - dw, float(r.doors[0]) + dw, float(r.doors[1]) - dw, float(r.doors[1]) + dw, far[1]]; var arch := float(r.arch[0]) * 0.5; var s0 := z0 - float(r.split[0]); var s1 := z0 - float(r.split[1])
-	for k in [0, 2, 4]: m.block(fr, e[k], e[k + 1], z0 - t, z0, 0.0, m.CLEAR, c, part, "tb")
-	for k in [1, 3]: m.block(fr, e[k], e[k + 1], z0 - t, z0, r.door[1], m.CLEAR, c, part, "t")
+	var arch := float(r.arch[0]) * 0.5; var s0 := z0 - float(r.split[0]); var s1 := z0 - float(r.split[1])
+	for x: float in [-1.0, 1.0]: m.wall(fr * Vector3(x * (w + 0.1), 0, z0), fr * Vector3(x * 7.98, 0, 0.7), t, h, c, part)      # on to both ends of the front
 	for x: float in [-1.0, 1.0]: m.block(fr, x * w, x * (w + t), z1 - t, z0 - t, 0.0, h, c.lightened(0.3), part, "tb"); m.block(fr, x * arch, x * w, s1, s0, 0.0, h, c, part, "tb")
 	m.block(fr, -arch, arch, s1, s0, r.arch[1], h, c, part, "t"); m.block(fr, -w, w, z1 - t, z1, 0.0, h, c, part, "tb"); m.block(fr, -w - t, w + t, z1 - t, z0 - t, h, h + 0.2, m.CEILING, part)
-	m.word(fr, Vector3(0, float(r.arch[1]) + 0.45, s0 + 0.02), "The Collection", 0.4, 4.6, m.DARK); m.word(fr, Vector3(0, 3.3, z0 - t - 0.02), "The Holopads", 0.4, 4.6, m.DARK, PI)
+	m.word(fr, Vector3(0, float(r.arch[1]) + 0.45, s0 + 0.02), "The Collection", 0.4, 4.6, m.DARK);
 	var from := -float(m.DEEP) + 1.2; m.s.fan([fr * Vector3(-w - t, 0.004, from), fr * Vector3(w + t, 0.004, from), fr * Vector3(w + t, 0.004, z1 - t), fr * Vector3(-w - t, 0.004, z1 - t)], c, part, false, Vector3.UP)
 	# the outer walls of its two tiles, up to where the room goes on
 	for k: Array in [[m.tile(a).back_a, m.tile(a).back_b], [m.tile(b).back_b, m.tile(b).back_a]]: var p: Vector3 = m.at(k[0]); var q: Vector3 = m.at(k[1]); var px := absf((fr.affine_inverse() * p).x); var qx := absf((fr.affine_inverse() * q).x); m.wall(p, p.lerp(q, (px - w - t) / (px - qx)), 0.2, m.CLEAR, m.WALL, part)

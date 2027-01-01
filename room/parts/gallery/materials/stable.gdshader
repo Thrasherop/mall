@@ -47,7 +47,7 @@ void fragment(){
     }
     float side=7.4-abs(pos.x);
     float z=-pos.z;
-    float room=1.-smoothstep(.14,1.28,min(side,min(z,34.4-z)));
+    float room=1.-smoothstep(.14,1.28,min(side,min(z+2.5,34.4-z)));
     float light=exp(-.61*(pow(abs(mod(z-10.4,4.)-2.),2.)+pow(abs(mod(pos.x+1.975,3.95)-1.975),2.)));
     float lamp=mix(.07,.215,light);
     if(z<10.4){
@@ -71,7 +71,7 @@ void fragment(){
     else {
         exposure*=.55+.45*smoothstep(0.,.89,pos.y);
         exposure*=1.-.33*smoothstep(3.22,3.98,pos.y);
-        exposure*=.81+.19*smoothstep(.0,.67,min(abs(10.2-z),min(z,34.4-z)));
+        exposure*=.81+.19*smoothstep(.0,.67,min(abs(10.2-z),min(z+2.5,34.4-z)));
     }
     if(kind>=4){
         // Native metalwork and skirting on old, UV-less wall and roof sections.

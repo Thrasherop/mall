@@ -10,6 +10,7 @@ const INSIDE := 2                    # the layer of what is in the rooms: the ha
 var hall: Node3D
 var works: Node3D                    # lockers, doors, umbrellas, and the floor that keeps things: what one uses by hand
 var pilot: Node
+var watcher: Node                    # only in tests/seen.mjs
 var best := {}                       # the high scores, for rooms that show them
 var _more: Array = []
 var sent_to := ""                    # the shop named in the address, until its room is there
@@ -152,6 +153,13 @@ func _on_test(a: Array) -> void:
 		"outside": outside(str(a[1])); super([])
 		"try": if str(a[1]) == "prompt": targets.clear()
 		"spots": js.told(JSON.stringify({"spots": hall.spots.keys(), "titles": hall.titles}))
+		"seen":
+			if watcher == null: watcher = (load("res://watcher.gd") as GDScript).new(); add_child(watcher); watcher.setup(self)
+			if str(a[1]) == "find": js.told(str(watcher.find(JSON.parse_string(str(a[2])))))
+			elif str(a[1]) == "way": js.told(JSON.stringify(watcher.way(float(a[2]), float(a[3]), float(a[4]))))
+			elif str(a[1]) == "private": js.told(JSON.stringify(watcher.private(JSON.parse_string(str(a[2])))))
+			elif str(a[1]) == "blind": js.told(str(watcher.blind(str(a[2]))))
+			else: js.told(JSON.stringify(watcher.look(int(a[1]), int(a[2]))))
 		"stats":
 			var v := get_viewport().get_viewport_rid(); var out := {"took": hall.took, "scale": get_viewport().scaling_3d_scale, "textures": Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, "buffers": Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576.0, "nodes": Performance.get_monitor(Performance.OBJECT_NODE_COUNT)}
 			for k: Array in [["seen", RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE], ["shadow", RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW]]: out[k[0]] = [RenderingServer.viewport_get_render_info(v, k[1], RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME), RenderingServer.viewport_get_render_info(v, k[1], RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)]

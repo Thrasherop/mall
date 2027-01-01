@@ -161,8 +161,7 @@
       "tiles": [17, 18],
       "floors": [1],
       "kind": "shop",
-      "landscape_tile": 18,
-      "room": {"width": 6.8, "depth": 16.0, "height": 3.25, "why": "the present room, for 6 chests"}
+      "room": {"width": 15.4, "depth": 18.0, "height": 4.5, "why": "one room behind both fronts, in the frame of computed.two_tile_shops.worlds, with places for 40 chests and a golden one (parts/blocks/places.json)"}
     }
   },
   "ground": {

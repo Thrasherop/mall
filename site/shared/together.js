@@ -8,7 +8,6 @@ window.Together = (() => {
   let room, base, now = null, games = {}, seen = 0, misses = 0, timer = 0, turn = 0, facts = {};      // now: what the service said last, or null while it isn't there
 
   const show = () => {
-    room.kit.lacks?.[now?.floor ? 'delete' : 'add']('drop');
     room.onFloor?.(JSON.stringify({ on: !!now?.floor, items: now?.floor ? now.items : [] })); room.onScores?.(JSON.stringify(now?.scores ?? {}));
     // Also in the panel about a game.
     for (const id of Object.keys(games)) { const a = room.stations[id]?.about, l = now?.scores[id]; if (!a) continue; facts[id] ??= a.facts ?? []; a.facts = l?.length ? [['High scores', l.map((s, i) => `${i + 1}. ${s.name ? s.name + ' ' : ''}${num(s.score)}`).join(' · ')], ...facts[id]] : facts[id]; }
