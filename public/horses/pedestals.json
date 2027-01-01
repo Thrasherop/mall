@@ -31,7 +31,6 @@
     { "name": "Stormy", "round": 1, "status": "review" },
     { "name": "Saint Philip", "round": 1, "status": "review" },
     { "name": "Amanda", "round": 1, "status": "review" },
-    { "name": "Bustin' Dust", "round": 1, "status": "review" },
     { "name": "Calamity Jane", "round": 1, "status": "review" },
     { "name": "Candy Apple", "round": 1, "status": "review" },
     { "name": "Rosie Sunshine", "round": 1, "status": "review" },
@@ -49,6 +48,11 @@
     { "name": "Blondie and Cream", "round": 1, "status": "review" },
     { "name": "Ungainly", "round": 1, "status": "review" },
     { "name": "Denver and Blaze", "round": 1, "status": "review" },
-    { "name": "Silver and Spring", "round": 1, "status": "review" }
+    { "name": "Silver and Spring", "round": 1, "status": "review" },
+    { "name": "Bitty Babe", "round": 1, "status": "review" },
+    { "name": "Rusty", "round": 1, "status": "review" },
+    { "name": "Dusty, Sun, and Sand", "round": 1, "status": "review" },
+    { "name": "Freya and Frig", "round": 1, "status": "review" },
+    { "name": "Bustin' Dust", "round": 2, "status": "review" }
   ]
 }

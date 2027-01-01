@@ -1,20 +1,14 @@
-// Where one can put something down: dist/floor.json, for the shared service. It refuses everything outside these boxes.
-//   { zones: { Hall: [[x0, x1, z0, z1, y], …] }, kinds: { prize: 6 } }      in each room's own metres; y is the height of the floor
-// The boxes are rough: only the room itself knows its furniture, and it doesn't offer a place inside it. They must follow the rooms'
-// scripts (room/mall/hall.gd, room/*/…); tests/shared.mjs compares them with the real room.
-const UP = 4.6, HALF = 7, EDGE = 3.8, BAY = 8, FAR = 16, LAND = 5, NEAR = 6, WAY = 3.1, WIDE = 1.1;      // WAY: how long the way in through a shopfront is, WIDE: half its width
-
-/** The far end of the hall: the same counting as in hall.gd, build(). */
-export function hallEnd(shops, empty) {
-  const low = [], high = [];
-  for (const pinned of [true, false]) for (const s of shops) if (s.unit > 0 === pinned) for (const f of s.floors) { const l = f === 2 ? high : low; let at = s.unit - 1; if (at < 0) { at = l.indexOf(null); if (at < 0) at = l.length; } for (let w = 0; w < s.wide; w++) { while (l.length <= at + w * 2) l.push(null); l[at + w * 2] = s; } }
-  const even = (n) => n + n % 2; return -2 - BAY * Math.max(2, Math.max(even(low.length + empty), even(Math.max(high.length, 2))) / 2) - FAR;
-}
-export function floorPlan(shops, empty, arcade) {
-  const end = hallEnd(shops, empty), way = (...doors) => doors.map((x) => [x - WIDE, x + WIDE, 0, WAY, 0]), rows = (-2 - FAR - end) / BAY;
-  // The ways in belong to both the hall and the room behind: which one it is depends on where someone came from.
-  const fronts = [0, UP].flatMap((y) => Array.from({ length: rows }, (_, i) => -6 - BAY * i).flatMap((z) => [[-HALF - WAY, -HALF, z - WIDE, z + WIDE, y], [HALF, HALF + WAY, z - WIDE, z + WIDE, y]]));
-  const zones = { Hall: [[-HALF, HALF, end, NEAR, 0], [-HALF, -EDGE, end + LAND, NEAR, UP], [EDGE, HALF, end + LAND, NEAR, UP], [-HALF, HALF, end, end + LAND, UP], ...fronts], Library: [[-4.5, 4.5, -60, 0.2, 0], ...way(0)], Gallery: [[-11.3, 11.3, -150, 0.2, 0], ...way(0)], Worlds: [[-3.4, 3.4, -60, 0.2, 0], ...way(0)], Stables: [[-7.4, 7.4, -34.4, 0.2, 0], ...way(-4, 4)] };
-  if (arcade) { const { half, deep, doors } = arcade, at = (f) => way(...doors.filter((d) => d.floor === f).map((d) => d.x)); zones.Arcade = [[-half, half, -deep, 0.2, 0], ...at(1), [-half, half, -deep, 1.6, UP], ...at(2).map((b) => [...b.slice(0, 4), UP])]; }
-  return { zones, kinds: { prize: 6, can: 1, pretzel: 1 } };
+// Where one can put something down in the mall, and which loose things there are: floor.json, for mall-db.
+// { zones: { Hall: [[x0, x1, z0, z1, y], …] }, kinds }. The boxes are rough; the room itself knows its furniture.
+// New: umbrellas, in the stand's four colours.
+const HERE = 'Oval';      // before every zone's name, see room/works/floor.gd
+const inside = (poly, z) => { const at = []; poly.forEach((a, i) => { const b = poly[(i + 1) % poly.length]; if (a[1] > z !== b[1] > z) at.push(a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1])); }); return at.sort((a, b) => a - b); };
+export function floorPlan(layout, floors = layout.settings.floors) {
+  const c = layout.computed, outer = Object.values(c.tiles).flatMap((t) => [t.back_a, t.back_b]), all = [...outer, ...Object.values(c.extensions).flat()], r = (n) => Math.round(n * 100) / 100, far = (k, f) => r(f(...all.map((p) => p[k])));
+  const boxes = [[far(0, Math.min) - 12, far(0, Math.max) + 12, far(1, Math.min) - 12, far(1, Math.max) + 12, 0]];      // the ground floor with everything behind it, and the way in
+  const z0 = Math.min(...outer.map((p) => p[1])), z1 = Math.max(...outer.map((p) => p[1])), x0 = Math.min(...outer.map((p) => p[0])), x1 = Math.max(...outer.map((p) => p[0])), step = 1.5;
+  for (let f = 2; f <= floors; f++) { const { y, hole } = c.floors[f]; for (let z = z0; z < z1; z += step) { const cut = inside(hole, z + step / 2), y_ = y, row = (a, b) => boxes.push([r(a), r(b), r(z), r(z + step), y_]); if (cut.length < 2) row(x0, x1); else { row(x0, cut[0]); row(cut.at(-1), x1); } } }
+  // The shops' rooms, each in its own metres.
+  const up = layout.measures.storey.height, rooms = { Library: [[-5, 5, -16.2, 4.8, 0]], Gallery: [[-8, 8, -21, 0.5, 0], [-11.6, 11.6, -41, -20.5, 0]], Worlds: [[-3.7, 3.7, -18.3, 0.5, 0], [-24, 8, -24, 8, 0]], Stables: [[-8.4, 8.4, -34.4, 2.2, 0]], Arcade: [0, up].map((y) => [-13.5, 13.5, -21.4, 1, y]) };
+  return { zones: Object.fromEntries(Object.entries({ Hall: boxes, ...rooms }).map(([n, l]) => [HERE + n, l])), kinds: { prize: 6, can: 1, pretzel: 1, umbrella: 4 } };
 }

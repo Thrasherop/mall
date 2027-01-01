@@ -5,7 +5,7 @@ Two rooms of the mall that need no sign-in. Everything in them is a file in `pub
 | | |
 |---|---|
 | `public/library.json` | The books, in shelf order |
-| `public/gallery.json` | The pictures. Each `room` name becomes a room. |
+| `public/gallery.json` | The pictures. Where each hangs is in `room/parts/gallery/hanging.json`; one that isn't in there takes the next free place of fifteen. |
 | `public/library/<id>/`, `public/gallery/<id>.webp` | The files themselves. A book is a page to read here and `<id>.epub`, Project Gutenberg's own file, unchanged, which visitors get at the desk |
 | `exhibits/<name>/` | An exhibit: its own room, its own folder. **Never in this repo or in the image** |
 
@@ -13,7 +13,7 @@ Two rooms of the mall that need no sign-in. Everything in them is a file in `pub
 
 1. Change its line in the list. A book needs its Project Gutenberg number, a picture its Wikimedia Commons file name.
 2. `npm ci && node tools/fetch-public.mjs`. It fetches what's missing, slowly, because Commons limits requests. Give it an id to fetch that one again.
-3. Build. Shelves, rooms and hanging places are worked out from the list.
+3. Build. A new book goes to its shelf by itself, a new picture to a free place.
 
 The build stops if anything lacks a maker, a source, a licence or its files, or if a picture still has hidden data such as a location.
 
@@ -21,7 +21,7 @@ Books keep Project Gutenberg's text and licence. Not every number has a web vers
 
 ## Exhibits
 
-An exhibit is other people's work, shown with their name and a link. This repo is public, so exhibits stay out of it: git ignores `exhibits/`, and the image doesn't contain it either. The server gets them as a folder of its own ([DEPLOY.md](DEPLOY.md)), and the mall asks it which there are. **Without that folder everything works, and the gallery just has one room less.**
+An exhibit is other people's work, shown with their name and a link. This repo is public, so exhibits stay out of it: git ignores `exhibits/`, and the image doesn't contain it either. The server gets them as a folder of its own ([DEPLOY.md](DEPLOY.md)), and the mall asks it which there are. **Without that folder everything works, and that room of the gallery stays behind its closed gate.** There is room for one exhibit at a time.
 
 One exhibit is one folder in `exhibits/`, with small letters, digits and dashes in its name. It holds the pictures (`<id>.webp` and `<id>-small.webp`, without hidden data) and an `exhibit.json`:
 

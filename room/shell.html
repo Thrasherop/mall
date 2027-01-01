@@ -11,7 +11,7 @@
 :root{--rk-a:#2d2438;--rk-b:#f2b84b;--rk-c:#2d2438}
 html,body{margin:0;height:100%;overflow:hidden;border:0;box-shadow:none;touch-action:none}
 #canvas{position:absolute;inset:0;display:block;outline:none}
-#load{position:absolute;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;gap:16px;background:var(--wall);text-align:center;padding:20px;transition:opacity .4s}
+#load{position:absolute;inset:0;z-index:30;display:grid;place-content:center;justify-items:center;gap:16px;background:#edeae3;text-align:center;padding:20px;transition:opacity .4s}
 #load h1{font-size:64px}#load progress{width:260px;accent-color:var(--pink)}
 </style>
 $GODOT_HEAD_INCLUDE
@@ -19,6 +19,7 @@ $GODOT_HEAD_INCLUDE
 <body>
 <canvas id="canvas" tabindex="0" aria-label="A 3D mall. The menu has a plain list of the shops."></canvas>
 <div id="load"><h1>The Mall</h1><progress max="1"></progress><div role="status">Opening the doors…</div><a href="../list/">Use the plain menu instead</a></div>
+<script src="early.js"></script>
 <script src="../kit/live.js"></script>
 <script src="../kit/shaders.js"></script>
 <script src="$GODOT_URL"></script>
@@ -28,10 +29,14 @@ $GODOT_HEAD_INCLUDE
 <script src="../horses/notes.js"></script>
 <script src="../horses/view.js"></script>
 <script src="../shared/together.js"></script>
+<script src="../shared/lockers.js"></script>
+<script src="../shared/locker-room.js"></script>
 <script>
 const GODOT_CONFIG = $GODOT_CONFIG;
 (async () => {
-  const base = new URL('../', location.href).href, hash = new URLSearchParams(location.hash.slice(1)), data = await (await fetch(base + 'mall.json')).json(), stations = {};
+  const base = new URL('../', location.href).href, hash = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search), [data, layout] = await Promise.all(['mall.json', 'layout.json'].map(async (f) => (await fetch(base + f)).json())), stations = {};
+  // ?hour=0 to 24, or utah (as it is otherwise): the time of day. ?floors=2 or 3. ?at=a shop or place, such as lounge, lifts, floor2, t7-2 (tile 7, floor 2).
+  const floors = ['2', '3'].includes(q.get('floors')) ? +q.get('floors') : layout.settings.floors; Object.assign(data, { layout, floors, hour: q.get('hour') ?? 'utah' });
   // A door to a sign-in room says "Opening soon" until the server opens it (deploy/doors).
   for (const id of await fetch(base + 'doors.json', { cache: 'no-store' }).then((r) => r.ok ? r.json() : []).catch(() => [])) { const m = data.shops.find((s) => s.id === id)?.members; if (m) m.soon = false; }
   // The games live under arcade/, on this same site. The mall works without them; their shops then stay shut.
@@ -47,20 +52,22 @@ const GODOT_CONFIG = $GODOT_CONFIG;
     return [p.hour, p.minute, p.second, (up / r).toFixed(2), ((az / r + 360) % 360).toFixed(1)].join(); };
   let came = null; try { came = sessionStorage.getItem('mall:spot'); sessionStorage.removeItem('mall:spot'); } catch {}
   const plain = () => { try { localStorage.setItem('mall:view', 'list'); } catch {} location.href = base + 'list/'; };
-  const room = await RoomPage({ config: GODOT_CONFIG, godot: '4.7.2', title: 'The Mall', data, stations, spot: hash.get('at') ?? came, music: { src: base + 'shared/mall.mp3', ...data.music },
-    home: { label: 'Back to the mall', zone: 'Hall', act: () => window.room.onHome() },
+  const time = () => window.room.choose('What time is it?', JSON.stringify([['utah', 'As it is in Utah now'], ['7.35', 'Morning'], ['12', 'Noon'], ['17.76', 'Evening'], ['22', 'Night']].map(([h, title]) => ({ id: 'hour:' + h, title }))));
+  const places = () => { const r = window.room; r.ask('spots'); r.choose('Where to?', JSON.stringify(Object.entries(r.answer.titles).map(([id, title]) => ({ id: 'spot:' + id, title })))); };
+  let lockerRoom = null; const room = await RoomPage({ config: GODOT_CONFIG, godot: '4.7.2', title: 'The Mall', data, stations, spot: hash.get('at') ?? q.get('at') ?? came, music: { src: base + 'shared/mall.mp3', ...data.music },
+    home: { label: 'Back to the entry', zone: 'Hall', act: () => window.room.onHome() },
     roomKeys: ['KeyR', 'KeyT', 'KeyF', 'KeyX', 'KeyZ'], keys: [[['forward', 'left', 'back', 'right'], 'walk'], ['run', 'run'], ['jump', 'jump'], ['crouch', 'crouch'], ['use', 'play, sit, take, use'], ['away', 'put back what you carry'], ['drop', 'put it down on the floor'], ['info', 'about a game or book'], ['F8', 'leave a game or book'], ['Esc', 'this menu, and your cursor']],
-    menu: [{ label: 'Plain list of shops', act: plain }],
+    menu: [{ label: 'Go to a place', act: places }, { label: 'Time of day', act: time }, { label: 'Plain list of shops', act: plain }],
     go: (id) => { const s = data.shops.find((s) => s.id === id), m = s?.members, url = s && (!s.soon && s.url || m && !m.soon && m.url); if (!url) return; try { sessionStorage.setItem('mall:spot', id); } catch {} window.room.gone = id; location.href = url; },     // only addresses that came with the site
-    inside: hash.get('in'), more: { utah }, onReady: async (room) => {
+    inside: hash.get('in'), more: { utah, soon: () => !!window.earlyDone || performance.now() > 25000, mark: (what) => { (window.marks ??= []).push([what, Math.round(performance.now())]); }, locker: (m) => lockerRoom?.(m) }, onReady: async (room) => {
       const fetchShop = async (s) => { room.onLoading(s.id, 0); try { const r = await room.fetchRoom(s.id, `${base}${s.room}/`); room.onPack(s.id, r.path, JSON.stringify({ script: r.info.script, data: { ...r.data, ...(s.members ? { members: s.members } : {}), base: `../${s.room}/`, open_front: true } })); } catch (e) { console.error(`The room for ${s.name} couldn't be loaded:`, e); room.onLoading(s.id, -1); } };
       room.world = (id) => Worlds.take(id, kit3d()); room.worldName = () => Worlds.rename(kit3d()); room.worldHelp = () => Worlds.help(kit3d());
       let herd = null; const stable = async () => herd ??= (await (await fetch(base + 'horses/catalog.json')).json()).horses, named = (n) => herd?.find((x) => x.name === n);
       room.horse = async (n) => { await stable(); Horses.open(named(n), kit3d()); }; room.horseNotes = () => Horses.desk(kit3d()); room.horseSays = (n) => { if (!herd) { stable(); return ''; } return Horses.says(n, named(n)?.round ?? 0); };
       room.again = (id) => { const s = data.shops.find((s) => s.id === id); if (s) fetchShop(s); };      // someone pressed E at a door that didn't open
-      Together.start(room, base);
-      const first = hash.get('in');      // the shop someone was sent to comes before the others
-      for (const s of data.shops.filter((s) => s.room && !s.soon).sort((a, b) => (b.id === first) - (a.id === first))) await fetchShop(s); } });
+      Together.start(room, base); lockerRoom = LockerRoom(room, base);
+      // The room asks for a shop when someone comes near its door, the nearest first. They come one after the other.
+      let last = Promise.resolve(); room.want = (id) => { const s = data.shops.find((s) => s.id === id && s.room && !s.soon); if (s) last = last.then(() => fetchShop(s)); }; } });
   // Back from another website with this page still in memory: step out of that shop's door.
   addEventListener('pageshow', (e) => { if (e.persisted && room.gone) location.reload(); });
 })();
